@@ -21,6 +21,9 @@ MCSKIP © NL
 ©    Software Foundation, Inc., 59 Temple Place, Suite 330,
 ©    Boston, MA  02111-1307  USA
 ©
+©    Modified 2026 by Blake McBride: 64-bit port and corrections.
+©    See ChangeLog.txt.
+©
 ©————————————————————————————————————————————————————————————————
 ©————————————————————————————————————————————————————————————————
 ©
@@ -148,11 +151,11 @@ MCDEF{0static}AS "static "
 MCDEF {DEC OPT INIT N1 OR N1 NL ALL} AS ©
 {0static""MCGO L1 UNLESS MCSUB(?A1.,-1,0)=PT
 MCGO L3 IF ?A1.=LINKPT
-int *?A1.;
+cell *?A1.;
 MCGO L2
 ?L3.LinkType ?A1.;
 MCGO L2
-?L1.int ?A1.;
+?L1.cell ?A1.;
 ?L2.MCSET P9=P9+1
 MCGO L0 IF 0BlockPrefix="0BlockPrefix"
 MCDEFG ?A1. AS `"`0BlockPrefix?A1.`"`
@@ -213,14 +216,14 @@ MCGO L0
 }
 MCSKIP DT, /WITH* *WITH/
 ?A1.
-"static int _Data[] = {
+"static cell _Data[] = {
 "MCDEF {7Temp} AS ~A2.[RSPAC]	DC ' '
 [RTAB]	DC '\t'
 [RSL]	DC StartLineCode
 [RNL]	DC '\n'
 
 7Temp"	0};
-enum { _DataSz = sizeof(_Data)/sizeof(int) };
+enum { _DataSz = sizeof(_Data)/sizeof(cell) };
 "}
 ©————————————————————————————————————————————————————————————————
 ©————————————————————————————————————————————————————————————————
@@ -382,7 +385,7 @@ MCDEF {CALL WITHS MDFIND WITHS NL} AS ©
 {HTABPT = HASHPT + (OFFSET = mdfind(IDPT, IDLEN)); 
 }
 MCDEF {CALL WITHS MDNUM WITHS EXIT NL} AS ©
-{"{	int *pt = "9EXPR(PT,IDPT)", ch = "9EXPR(CH,*pt++)";
+{"{	cell *pt = "9EXPR(PT,IDPT)", ch = "9EXPR(CH,*pt++)";
 		"MEVAL" = 0;
 		if ( !isdigit(ch) ) goto "?A1.";
 		for (;;) { 
@@ -486,7 +489,7 @@ MCDEF ENDCH AS {"CHANPT += CHLINK;
 MCDEF UNSTACK N1 OPT ( ) N1 OR FROM WITHS BSTACK WITHS NL ALL AS ©
 {MCSET T3=1
 "{"?L1."	  "?AT3. = MCGO L2 UNLESS ?AT3+1.=PT
-(int*)IND(LFPT++)PT;MCGO L3
+(cell*)IND(LFPT++)PT;MCGO L3
 ?L2.MCDEF{4Temp}AS"IND(LFPT++)"?AT3+1.
 4Temp;?L3.
 	MCSET T3=T3+2
@@ -498,7 +501,7 @@ MCDEF STACK ON NL AS {MCDEF 5Temp AS 0?WAT1. ?WA1."
 5Temp}
 MCDEF 0FSTACK N1 OPT ( ) N1 OR NL ALL AS ©
 {MCSET T3=1
-"{"?L1."	*"FFPT = (int)(?AT3.);
+"{"?L1."	*"FFPT = (cell)(?AT3.);
 		CALL BUMPFF(1)NM
 MCSET T3=T3+2
 MCGO L1 UNLESS T3+1 GE T1
@@ -507,7 +510,7 @@ MCGO L1 UNLESS T3+1 GE T1
 MCDEF 0BSTACK N1 OPT ( ) N1 OR NL ALL AS ©
 {MCSET T3=1
 "{"?L1.	CALL DECLF(1)NM
-"		*"LFPT = (int)(?AT3.);
+"		*"LFPT = (cell)(?AT3.);
 	MCSET T3=T3+2
 MCGO L1 UNLESS T3+1 GE T1
 "}
@@ -522,7 +525,7 @@ MCDEF MSTACK WITHS FROM LENG ON NL AS  ©
 "{ "CALL DECLF(?A2.)NM
 	MOVE FROM ~A1. TO LFPT LENG ~A2.
 MCGO L2
-?L1."{ int *LV4 = "FFPT";
+?L1."{ cell *LV4 = "FFPT";
 "	CALL BUMPFF(?A2.)NM
 	MOVE FROM ?A1. TO LV4 LENG ~A2.
 ?L2."	}
@@ -558,10 +561,10 @@ MCDEF {SECTION WITHS INVALS WITHS , WITHS / WITH / /WITH/} SSAS ©
 {"
 #include "`"miData.h"`"
 
-int milogic(int *workspace, int* workend)
+int milogic(cell *workspace, cell *workend)
 /* return: 1 -> success, 0 -> failure */
 {
-	int *MdConvPT, *svecPT, *erblocPT, *ghshtbPT, *DataPT;
+	cell *MdConvPT, *svecPT, *erblocPT, *ghshtbPT, *DataPT;
 	int LastCh = 0;
 "	LFPT = workend;
 	FFPT = workspace;
@@ -591,12 +594,12 @@ SUBROUTINE MDOP
 		"MEVAL = OP1 * MEVAL";
 	} else if ( "MEVAL" == 0 ) {
 		goto ERLOVF;
-	} else if ( "OP1 "^" MEVAL" >= 0 ) {
+	} else if ( ("OP1 "^" MEVAL") >= 0 ) {
 		"MEVAL = OP1 / MEVAL";
 	} else {
-		int n1 = "OP1" < 0 ? -"OP1 : OP1";
-		int n2 = "MEVAL" < 0 ? -"MEVAL : MEVAL";
-		"MEVAL" = -(int)(((unsigned)(n1+n2-1))/(unsigned)n2);
+		cell n1 = "OP1" < 0 ? -"OP1 : OP1";
+		cell n2 = "MEVAL" < 0 ? -"MEVAL : MEVAL";
+		"MEVAL" = -(cell)(((ucell)(n1+n2-1))/(ucell)n2);
 	}
 "	RETURN FROM MDOP
 ENDSUB
@@ -634,7 +637,7 @@ MDHALT:
 	
 
 MDGOBC:
-{ 	int ch, *pt = "INFFPT";
+{ 	cell ch, *pt = "INFFPT";
 	switch ( *"IDPT" ) {
 	case 'N':
 		while ( pt < "ERIAPT" ) {

@@ -21,6 +21,9 @@
     License along with this program; if not, write to the Free
     Software Foundation, Inc., 59 Temple Place, Suite 330,
     Boston, MA  02111-1307  USA
+
+    Modified 2026 by Blake McBride: 64-bit port and corrections.
+    See ChangeLog.txt.
 */
 
 /*   Main program and Target-specific procedures
@@ -33,13 +36,6 @@ static const char CopyRight[] =
 "Copyright (C) 1967, 1971 P.J. Brown, University of Kent, United Kingdom.\n\n"
 "ML/I comes with ABSOLUTELY NO WARRANTY. It may be redistributed only under\n"
 "the terms of the GNU General Public Licence.\n\n\n";
-
-struct x_x_x {
-/* Cause a compile-time error (negative array dimension) if the basic
-   architectural assumption of this ML/I implementation does not hold.
-*/
-    int ShouldHaveOneElement[-1+2*(sizeof(int) == sizeof(int*) && sizeof(void*) == sizeof(int*))];
-};
 
 /* Note to developers:
    This program is written in ANSI C, using only ANSI C
@@ -56,6 +52,7 @@ struct x_x_x {
 #include <stdio.h>
 #include <string.h>
 #include <assert.h>
+#include <inttypes.h>
 
 #include <time.h>
 #define TickUnit "seconds"
@@ -98,7 +95,7 @@ static FILE *debugFile;
 static char *debugfname;
 static int binaryOutput;
 
-static int *Svar;
+static cell *Svar;
 static int TotalLinect;
 static int OutputLinect;
 static clock_t StartClock;
@@ -117,7 +114,7 @@ static clock_t StartClock;
 #define OutFlags        Svar[-24]
 
 
-int *mem, *workspace, *workend;
+cell *mem, *workspace, *workend;
 int worksize = defWorksize;
 
 void finish(int success)
@@ -151,7 +148,7 @@ static void oserror(char *fmt, ...)
     finish(0);
 }
 
-void static version()
+static void version(void)
 {
     fprintf(stderr, CopyRight, VERSION);
 }
@@ -198,7 +195,7 @@ int main(int argc,char *argv[])
                 usage(prog, "\"-w %s\" is not in range %d to %d\n",
                     arg, minWorksize, maxWorksize);
         } else if ( i < argc && strcmp(opt, "-o") == 0 ) {
-            if ( noutputs > MaxOutFiles ) {
+            if ( noutputs >= MaxOutFiles ) {
                 fprintf(stderr,"Limit of %d output files has been exceeded.\n", MaxOutFiles);
                 return EXIT_FAILURE;
             }
@@ -224,7 +221,7 @@ int main(int argc,char *argv[])
         noutputs = 1;
     }
 
-    mem = calloc(sizeof(int), worksize + ninputs + noutputs);
+    mem = calloc(worksize + ninputs + noutputs, sizeof(cell));
     if ( !mem ) {
         fprintf(stderr,"Insufficient storage for %d words of workspace", worksize);
         return EXIT_FAILURE;
@@ -240,10 +237,10 @@ int main(int argc,char *argv[])
 }
 
 
-int      mdfind  (int *idpt, int idlen)
+int      mdfind  (cell *idpt, int idlen)
 {   int r = idlen << 9;
-    r += idpt[0] + idpt[idlen-1] << 5;
-#define _RPL(i,j) if (idlen <= i) goto L1; r += idpt[i] << j;
+    r += (idpt[0] + idpt[idlen-1]) * (1 << 5);
+#define _RPL(i,j) if (idlen <= i) goto L1; r += idpt[i] * (1 << j);
     _RPL(1,2)
     _RPL(2,4)
     _RPL(3,6)
@@ -256,7 +253,7 @@ L1:
     return r % LHV;
 }
 
-void     mdinit  (int* svarpt)
+void     mdinit  (cell *svarpt)
 {
     assert (*svarpt == SVARNUM);
     Svar = svarpt;
@@ -286,11 +283,11 @@ static FILE *iopen(char *filename, int input)
         input ? "r" : binaryOutput ? "wb" : "w");
     if ( !f )
         oserror("Cannot open file \"%s\" for %s: ",
-            input ? "input" : "output");
+            filename, input ? "input" : "output");
     return f;
 }
 
-static void setDebugFile()
+static void setDebugFile(void)
 {
     if ( !debugFile ) {
         debugFile = stderr;
@@ -303,7 +300,7 @@ static void setDebugFile()
 
 static int lastStream;
 
-static FILE *infile(int *linectpt)
+static FILE *infile(cell *linectpt)
 {
     FILE *f;
     char *filename;
@@ -316,7 +313,7 @@ static FILE *infile(int *linectpt)
         i -= 100;
     i--;
     if ( i >= ninputs || i < 0 ) {
-        fprintf(stderr, "Illegal value of S10, viz: %d\n", InStream);
+        fprintf(stderr, "Illegal value of S10, viz: %" PRIdPTR "\n", InStream);
         finish(1);
     }
     filename = infname[i];
@@ -344,7 +341,7 @@ static FILE *infile(int *linectpt)
     return f;
 }
 
-int      mdread  (int *linectpt)
+int      mdread  (cell *linectpt)
 {
     FILE* f;
     int ch;
@@ -412,15 +409,15 @@ static FILE *outfile(int i)
 
     if ( i >= noutputs || i < 0 ) {
         fprintf(stderr,
-            "Illegal value of S21 (0x%x) and/or S22 (%d) selects nonexistent output file %d.\n",
-            OutStream, OutStream2, i+1);
+            "Illegal value of S21 (0x%" PRIxPTR ") and/or S22 (%" PRIdPTR ") selects nonexistent output file %d.\n",
+            (ucell)OutStream, OutStream2, i+1);
         finish(1);
     }
     filename = outfname[i];
     f = outputs[i];
     if ( !f ) {
         outputs[i] = f = iopen(filename, 0);
-        OutFlags |= 1 << i;
+        OutFlags |= (cell)1 << i;
         if ( f != stdout )
             mderprintf("Output is directed to \"%s\"\n", filename);
     }
@@ -437,8 +434,8 @@ static void checkDebugRes(int res)
 
 void     mderputc(int ch)
 {
-    static errlinect;
-    int res;
+    static int errlinect;
+    int res = 0;
 
     if ( errlinect < 0 && ErrQuota > 0 )
         return;
@@ -455,7 +452,7 @@ void     mderputc(int ch)
     if ( ch == '\n' ) {
         if ( ++errlinect >= ErrQuota && ErrQuota > 0 ) {
             res = fprintf(debugFile,
-                "\n\nExceeded error output line quota (%d) specified in S12.\n",
+                "\n\nExceeded error output line quota (%" PRIdPTR ") specified in S12.\n",
                 ErrQuota);
             errlinect = -1;
             checkDebugRes(res);
@@ -479,7 +476,7 @@ void     mdputc  (int ch)
 {
     int i = 0;
     int res;
-    int m = OutStream | (OutStream2 ? 2 : 0);
+    ucell m = OutStream | (OutStream2 ? 2 : 0);
     if ( ch < 0 )
         return;
     while ( m != 0) {
@@ -490,9 +487,9 @@ void     mdputc  (int ch)
                 oserror("Error writing to file \"%s\":", outfname[i]);
             }
             if ( ch == '\n' )
-                OutFlags |=  1 << i;
+                OutFlags |=  (cell)1 << i;
             else
-                OutFlags &=  !(1 << i);
+                OutFlags &=  ~((cell)1 << i);
         }
         m >>= 1;
         i++;
@@ -519,7 +516,7 @@ int      baddigit (int ch)
     return ch;
 }
 
-int*     badptr  (int* ptr)
+cell*    badptr  (cell *ptr)
 {
     assert("data type error");
     return ptr;
@@ -531,7 +528,7 @@ int      badsw   (int sw)
     return sw;
 }
 
-void     badswitch()
+void     badswitch(void)
 {
     assert("data type error");
 }

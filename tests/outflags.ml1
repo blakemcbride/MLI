@@ -1,0 +1,8 @@
+MCSKIP MT,<>
+MCINS ?.
+MCSET S21=3
+both
+MCSET S21=1
+partial, S24=?S24. SB 2
+MCSET S21=2
+second

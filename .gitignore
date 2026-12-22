@@ -1,0 +1,5 @@
+/ml1
+/miData.new
+/miLogic.new
+*.o
+/tests/out/

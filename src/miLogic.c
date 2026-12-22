@@ -39,10 +39,10 @@
 
 #include "miData.h"
 
-int milogic(int *workspace, int* workend)
+int milogic(cell *workspace, cell *workend)
 /* return: 1 -> success, 0 -> failure */
 {
-	int *MdConvPT, *svecPT, *erblocPT, *ghshtbPT, *DataPT;
+	cell *MdConvPT, *svecPT, *erblocPT, *ghshtbPT, *DataPT;
 	int LastCh = 0;
 	DIB.LFPT = workend;
 	FFPT = workspace;
@@ -112,7 +112,7 @@ GHSHIN:
 
 MBEGIN:	FFPT = DIB.PVARPT;
 	SDB.EDB.SPT = DIB.PVARPT+0;
-	{	*FFPT = (int)(DIB.PVNUM);
+	{	*FFPT = (cell)(DIB.PVNUM);
 		bumpff(FFPT,1,DIB.LFPT)
 	}
 	SDB.INFFPT = FFPT;
@@ -120,7 +120,7 @@ MBEGIN:	FFPT = DIB.PVARPT;
 	STFFPT = DIB.PVARPT-TEMP;
 	TLINCT = 0;
 	{	declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(0);
+		*DIB.LFPT = (cell)(0);
 	}
 	{ call(STKHSH,1); }
 	mdinit(SVARPT);
@@ -178,7 +178,7 @@ MNOUT: for (;IDLEN > 0;IDLEN--) mdputc(*IDPT++);
 
 /*PLACE ATOM ON FORWARDS STACK*/
 
-SASTAK:	{ int *LV4 = FFPT;
+SASTAK:	{ cell *LV4 = FFPT;
 	bumpff(FFPT,IDLEN,DIB.LFPT)
 	move(IDPT,LV4,IDLEN)
 	}
@@ -293,16 +293,16 @@ CALLO: { call(SMSKSW,3); }
 	if ( CALTYP != LOCMK || SDB.OHSW == TRUE )
 		goto MN1;
 	{	declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(SDB.HASHPT);
+		*DIB.LFPT = (cell)(SDB.HASHPT);
 	}
 	{ call(STKHSH,2); }
 MN1:   declf(FFPT,SDBSZ,DIB.LFPT)
 	NARGPT = DIB.LFPT;
 	SDB.ARGCT = 0;
 	{	declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(IDPT);
+		*DIB.LFPT = (cell)(IDPT);
 		declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(BESPT+1);
+		*DIB.LFPT = (cell)(BESPT+1);
 	}
 	SDB.SKVAL = -SDB.SKVAL-1;
 MN2:   { call(ENCALL,2); }
@@ -318,9 +318,9 @@ DELLO: if ( SKIPLV != 0 ) {
 		goto MDEL2;
 	SDB.ARGCT = SDB.ARGCT+1;
 	{	declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(IDPT);
+		*DIB.LFPT = (cell)(IDPT);
 		declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(BESPT+1);
+		*DIB.LFPT = (cell)(BESPT+1);
 	}
 MDEL2: DELPT = BINFPT+BINDIC;
 MDEL1: BESTPL = 6;
@@ -332,7 +332,7 @@ MDEL1: BESTPL = 6;
 	goto BSNEXT;
 MN3:   SDB.SKVAL = -SDB.SKVAL-1;
 	{	declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(0);
+		*DIB.LFPT = (cell)(0);
 	}
 	move(adr(SDB),NARGPT,SDBSZ)
 
@@ -369,13 +369,13 @@ MN3:   SDB.SKVAL = -SDB.SKVAL-1;
 	SDB.TVARPT = DIB.LFPT-1;
 	TEMP = indNM(CINFPT+1);
 	{	declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(TEMP);
+		*DIB.LFPT = (cell)(TEMP);
 		declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(SDB.ARGCT);
+		*DIB.LFPT = (cell)(SDB.ARGCT);
 		declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(INVOCT);
+		*DIB.LFPT = (cell)(INVOCT);
 		declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(LEVEL-OPLEV);
+		*DIB.LFPT = (cell)(LEVEL-OPLEV);
 	}
 		declf(FFPT,TEMP-3,DIB.LFPT)
 	goto BSNEXT;
@@ -509,13 +509,13 @@ INSL1: {	{ call(UNOPDB,3); }
 		goto BSNEXT;
 	{ callx(SKLAB,1,INLMLT); }
 	{	declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(SDB.EDB.LINECT);
+		*DIB.LFPT = (cell)(SDB.EDB.LINECT);
 		declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(SDB.EDB.SPT-SDB.STOPPT);
+		*DIB.LFPT = (cell)(SDB.EDB.SPT-SDB.STOPPT);
 		declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(MEVAL);
+		*DIB.LFPT = (cell)(MEVAL);
 		declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(SDB.LABPT);
+		*DIB.LFPT = (cell)(SDB.LABPT);
 	}
 	SDB.LABPT = DIB.LFPT;
 	goto BSNEXT;
@@ -667,8 +667,8 @@ DECALV:/* SUBROUTINE	EXIT: LEVEL OF CALLS HAS BECOME ZERO */
 	NESTLV = NESTLV-1;
 	if ( NESTLV == 0 )
 		ExitFrom(DECALV)
-	{	  DELPT = (int*)indPT(DIB.LFPT++);
-		  SDB.MTCHPT = (int*)indPT(DIB.LFPT++);
+	{	  DELPT = (cell*)indPT(DIB.LFPT++);
+		  SDB.MTCHPT = (cell*)indPT(DIB.LFPT++);
 		  SDB.EDB.MCHLIN = indNM(DIB.LFPT++);
 	}
 	CLLFPT = DIB.LFPT;
@@ -688,11 +688,11 @@ ENCALL:/* SUBROUTINE */
 	if ( NESTLV == 0 )
 		goto ENTC1;
 	{	declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(SDB.EDB.MCHLIN);
+		*DIB.LFPT = (cell)(SDB.EDB.MCHLIN);
 		declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(SDB.MTCHPT);
+		*DIB.LFPT = (cell)(SDB.MTCHPT);
 		declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(DELPT);
+		*DIB.LFPT = (cell)(DELPT);
 	}
 ENTC1: CLLFPT = DIB.LFPT;
 	DELPT = BINFPT+BINDIC-2;
@@ -750,7 +750,7 @@ GXP6:  { callx(GSATOM,4,GMEXIT); }
 	case '/': goto GMD;
 	}	if ( VARSW == FALSE )
 		goto ERLIA;
-	{	int *pt = IDPT, ch = *pt++;
+	{	cell *pt = IDPT, ch = *pt++;
 		MEVAL = 0;
 		if ( !isdigit(ch) ) goto GXP2;
 		for (;;) { 
@@ -810,7 +810,7 @@ GMD3:  switch ( *IDPT ) {
 	case 'T': goto GMD2;
 	}	if ( IDPT == FLAGPT )
 		goto ERLIA;
-	{	int *pt = IDPT, ch = *pt++;
+	{	cell *pt = IDPT, ch = *pt++;
 		MEVAL = 0;
 		if ( !isdigit(ch) ) goto ERLIA;
 		for (;;) { 
@@ -1665,7 +1665,7 @@ EVTREE:	{ call(STKARG,23); }
 	LNODPT = DIB.LFPT;
 	KEYSW = NODESW = CONSW = TRUE;
 	{ call(GETDEL,1); }
-EV1:   {	*FFPT = (int)(OPDB.NTYPSW);
+EV1:   {	*FFPT = (cell)(OPDB.NTYPSW);
 		bumpff(FFPT,1,DIB.LFPT)
 	}
 	switch ( OPDB.NTYPSW ) {
@@ -1676,21 +1676,21 @@ EV1:   {	*FFPT = (int)(OPDB.NTYPSW);
 	case 4: goto EVSKIP;
 	default: badswitch();}
 EVMAC: if ( OPDB.SQSW != FALSE )
-		{	*FFPT = (int)(STRMK);
+		{	*FFPT = (cell)(STRMK);
 		bumpff(FFPT,1,DIB.LFPT)
 	}
-	{	*FFPT = (int)(SDB.STOPPT-FFPT);
+	{	*FFPT = (cell)(SDB.STOPPT-FFPT);
 		bumpff(FFPT,1,DIB.LFPT)
 	}
-	{	*FFPT = (int)(SDB.INFFPT+OPDB.ARGLEN-FFPT);
+	{	*FFPT = (cell)(SDB.INFFPT+OPDB.ARGLEN-FFPT);
 		bumpff(FFPT,1,DIB.LFPT)
 	}
-EVINS: {	*FFPT = (int)(OPDB.SQNUM);
+EVINS: {	*FFPT = (cell)(OPDB.SQNUM);
 		bumpff(FFPT,1,DIB.LFPT)
 	}
 	goto EV2;
 
-EVSKIP:	{	*FFPT = (int)(OPDB.SQSW);
+EVSKIP:	{	*FFPT = (cell)(OPDB.SQSW);
 		bumpff(FFPT,1,DIB.LFPT)
 	}
 EV2:   { call(GETDEL,2); }
@@ -1914,13 +1914,13 @@ GD2:   if ( TYPE != 3 )
 	/*PLACE LID ON FSTACK AND LINK IT UP*/
 
 	{ PARPT = FFPT;	call(SNODCH,1); }
-	{	*FFPT = (int)(ENDCHN);
+	{	*FFPT = (cell)(ENDCHN);
 		bumpff(FFPT,1,DIB.LFPT)
 	}
-GTLOOP:	{	*FFPT = (int)(IDLEN);
+GTLOOP:	{	*FFPT = (cell)(IDLEN);
 		bumpff(FFPT,1,DIB.LFPT)
 	}
-	{ int *LV4 = FFPT;
+	{ cell *LV4 = FFPT;
 	bumpff(FFPT,IDLEN,DIB.LFPT)
 	move(IDPT,LV4,IDLEN)
 	}
@@ -1931,12 +1931,12 @@ GTLOOP:	{	*FFPT = (int)(IDLEN);
 	{ callx(GSRATM,2,GTEXIT); }
 	{ callx(KEYSRC,2,GDWITH); }
 GTEXIT:	if ( EXIDPT == SPCSRP )
-		{	*FFPT = (int)(SPCSMK);
+		{	*FFPT = (cell)(SPCSMK);
 		bumpff(FFPT,1,DIB.LFPT)
 	}
 	SDB.EDB.SPT = OLDSPT;
 	NODEPT = FFPT;
-	{	*FFPT = (int)(ENDCHN);
+	{	*FFPT = (cell)(ENDCHN);
 		bumpff(FFPT,1,DIB.LFPT)
 	}
 GD4:   if ( OPTLEV == 0 )
@@ -1950,12 +1950,12 @@ GD4:   if ( OPTLEV == 0 )
 GDWITH:	if ( TYPE >= 2 )
 		goto GTEXIT;
 	if ( TYPE == 0 && EXIDPT != SPCSRP ) {
-		{	*FFPT = (int)(WITHMK);
+		{	*FFPT = (cell)(WITHMK);
 		bumpff(FFPT,1,DIB.LFPT)
 	}
 		goto GDW2;
 	}
-	{	*FFPT = (int)(WTHSMK);
+	{	*FFPT = (cell)(WTHSMK);
 		bumpff(FFPT,1,DIB.LFPT)
 	}
 GDW2:  KEYSW = NODESW = FALSE;
@@ -2019,7 +2019,7 @@ GD3:   IDPT = IDPT-1;
 /*TEST FOR NODE*/
 
 TRYNOD:	IDPT = IDPT+1;
-	{	int *pt = IDPT, ch = *pt++;
+	{	cell *pt = IDPT, ch = *pt++;
 		MEVAL = 0;
 		if ( !isdigit(ch) ) goto GD3;
 		for (;;) { 
@@ -2259,15 +2259,15 @@ ER2A:  { call(PRCTXT,2); }
 ERSIC:/* SUBROUTINE */
 
 	{	declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(IDPT);
+		*DIB.LFPT = (cell)(IDPT);
 		declf(FFPT,1,DIB.LFPT)
-		*DIB.LFPT = (int)(IDLEN);
+		*DIB.LFPT = (cell)(IDLEN);
 	}
 	{ call(PRERR,3); }
 	mderputs("ILLEGAL INPUT CHARACTER");
 	{ call(PRCTXT,3); }
 	{	  IDLEN = indNM(DIB.LFPT++);
-		  IDPT = (int*)indPT(DIB.LFPT++);
+		  IDPT = (cell*)indPT(DIB.LFPT++);
 	}
 	ReturnFrom(ERSIC)
 
@@ -2725,12 +2725,12 @@ MDOP:/* SUBROUTINE */
 		MEVAL = OP1 * MEVAL;
 	} else if ( MEVAL == 0 ) {
 		goto ERLOVF;
-	} else if ( OP1 ^ MEVAL >= 0 ) {
+	} else if ( (OP1 ^ MEVAL) >= 0 ) {
 		MEVAL = OP1 / MEVAL;
 	} else {
-		int n1 = OP1 < 0 ? -OP1 : OP1;
-		int n2 = MEVAL < 0 ? -MEVAL : MEVAL;
-		MEVAL = -(int)(((unsigned)(n1+n2-1))/(unsigned)n2);
+		cell n1 = OP1 < 0 ? -OP1 : OP1;
+		cell n2 = MEVAL < 0 ? -MEVAL : MEVAL;
+		MEVAL = -(cell)(((ucell)(n1+n2-1))/(ucell)n2);
 	}
 	ReturnFrom(MDOP)
 /* ENDSUB */
@@ -2769,7 +2769,7 @@ MDHALT:
 	
 
 MDGOBC:
-{ 	int ch, *pt = SDB.INFFPT;
+{ 	cell ch, *pt = SDB.INFFPT;
 	switch ( *IDPT ) {
 	case 'N':
 		while ( pt < ERIAPT ) {

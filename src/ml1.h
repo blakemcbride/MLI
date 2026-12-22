@@ -21,6 +21,9 @@
     License along with this program; if not, write to the Free
     Software Foundation, Inc., 59 Temple Place, Suite 330,
     Boston, MA  02111-1307  USA
+
+    Modified 2026 by Blake McBride: 64-bit port and corrections.
+    See ChangeLog.txt.
 */
 
 /*
@@ -28,15 +31,21 @@
      Target-specific definitions the ML/I: L -> C map
 */
 
+#include <stdint.h>
+
+/* ML/I keeps characters, numbers and pointers interchangeably in one array
+   of storage cells, so a cell must be exactly the size of a pointer.
+*/
+typedef intptr_t cell;
+typedef uintptr_t ucell;
+_Static_assert(sizeof(cell) == sizeof(void*), "a cell must be the size of a pointer");
+
 #ifndef SwitchedReturn
   /* 1: Use integer indices to select a return location.
      0: Use computed label address to return. (Works with gcc.)
   */
   #if defined(__GNUC__) && !defined(__STRICT_ANSI__)
     #define SwitchedReturn 0
-    #warning Using a GNU C language extension (label variables).
-    #warning To avoid this warning request strict ANSI C with "gcc -ansi"
-    #warning or compile with: "gcc -DSwitchedReturn".
   #else
     /* ANSI C supports only SwitchedReturn = 1 */
     #define SwitchedReturn 1
@@ -44,7 +53,7 @@
 #endif
 
 #if SwitchedReturn
-  typedef int LinkType;
+  typedef cell LinkType;
 #else
   typedef void* LinkType;
 #endif
@@ -53,14 +62,14 @@
   #define Checked SupportChecking
 #endif
 
-#define adr(X) chkPT((int*)&(X))
-#define indPT(A) chkPT(*((int**)chkPTn(A)))
+#define adr(X) chkPT((cell*)&(X))
+#define indPT(A) chkPT(*((cell**)chkPTn(A)))
 #define indNM(A) (*chkPTn(A))
 #define indSW(A) chkSW(*chkPTn(A))
 #define indCH(A) chkCH(*chkPTn(A))
 
 /* for use as lvalues: */
-#define indPTl(A) (*((int**)chkPTn(A)))
+#define indPTl(A) (*((cell**)chkPTn(A)))
 #define indNMl(A) (*chkPTn(A))
 #define indSWl(A) (*chkPTn(A))
 #define indCHl(A) (*chkPTn(A))
@@ -99,15 +108,15 @@
 { cat(Ret_,S) = linkpt; ReturnFrom(S) }
 
 #define moveB(S,D,L) \
-{ int *LV1 = chkPT(S), *LV2 = LV1+(L), *LV3 = chkPT(D)+(L); \
+{ cell *LV1 = chkPT(S), *LV2 = LV1+(L), *LV3 = chkPT(D)+(L); \
 while ( LV2 > LV1 ) *--LV3 = *--LV2; }
 
 #define move(S,D,L) \
-{ int *LV2 = chkPT(S), *LV3=chkPT(D), *LV1=LV2+(L); \
+{ cell *LV2 = chkPT(S), *LV3=chkPT(D), *LV1=LV2+(L); \
 while ( LV2 < LV1 ) *LV3++ = *LV2++; }
 
 #define isdigit(C)  ( C >= '0' && C <= '9' )
-#define isletter(C) ( C >= 'a' && C <= 'z' || C >= 'A' && C <= 'Z' )
+#define isletter(C) ( (C >= 'a' && C <= 'z') || (C >= 'A' && C <= 'Z') )
 #define isidentx(C) ( C == svecPT[-6] )
 
 #if Checked
@@ -157,28 +166,27 @@ enum {
     MaxInt          = (int)(((unsigned)-1) >> 1),
     BitsPerOctet    = 8,
     /* MdConvSize = largest number of characters required for
-       a decimal representation, including sign, of an 'int'.
+       a decimal representation, including sign, of a cell.
        301/1000 = 0.301 ~= log10(2)
     */
-    MdConvSize      = ((sizeof(int)*BitsPerOctet*301+500)/1000)+1
+    MdConvSize      = ((sizeof(cell)*BitsPerOctet*301+500)/1000)+1
 };
 
 extern const char VERSION[];
 
 extern int      badchar (int ch);
 extern int      baddigit(int ch);
-extern int*     badptr  (int* ptr);
+extern cell*    badptr  (cell *ptr);
 extern int      badsw   (int sw);
-extern void     badswitch();
-extern int      mdconv  (int meval, int *convpt);
+extern void     badswitch(void);
 extern void     mderputc(int ch);
 extern void     mderputs(char *s);
 extern void     mderprintf (char *fmt, ...);
-extern int      mdfind  (int *idpt, int idlen);
+extern int      mdfind  (cell *idpt, int idlen);
 extern void     mdfinish(int invoct);
-extern void     mdinit  (int *svarpt);
+extern void     mdinit  (cell *svarpt);
 extern void     mdputc  (int ch);
-extern int      mdread  (int *linectpt);
-extern int      milogic (int *workspace, int *workend);
+extern int      mdread  (cell *linectpt);
+extern int      milogic (cell *workspace, cell *workend);
 
 

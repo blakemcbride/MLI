@@ -1,4 +1,22 @@
 
+2026-12-22 Changes by Blake McBride:
+           - Builds as a 64-bit program. Storage cells are now of type
+             "cell" (intptr_t) instead of int. Macro-time integers are
+             therefore 64 bits wide in a 64-bit build.
+           - Corrected division (Lmap.ml1). An operator precedence error
+             gave 1/3 = -1, and -5/4 = -1 where the User's Manual
+             requires -2.
+           - Corrected S24, which lost the start-of-line flags of all
+             output files when any one of them was written to.
+           - Corrected the "Cannot open file" message, which did not name
+             the file, and the check on the number of output files, which
+             allowed one too many.
+           - New GNU Makefile and test script. The old makefiles are in
+             the legacy directory.
+           - Tests: added arith and outflags; brought the strings and
+             macrotim results up to date; removed a DOS end-of-file mark
+             from names.ml1.
+
 2002-04-30 Corrected bug in ml1.c where stack overflow occurred 
            due to infinite recursion when -d file option was used.
            

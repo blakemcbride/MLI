@@ -60,34 +60,34 @@ enum {
 /*SCANNING DESCRIPTION BLOCK*/
 static struct str_SDB {
 
-	int ARGCT;
+	cell ARGCT;
 
 
 	
 /*PART OF SDB USED IN ERROR PRINTOUTS*/
 struct str_EDB {
 
-		int *STAKPT;
-		int *ARGPT;
-		int *DBUGPT;
-		int *SPT;
-		int MCHLIN;
-		int LINECT;
-		int ARGNO;
-		int DBUGSW;
+		cell *STAKPT;
+		cell *ARGPT;
+		cell *DBUGPT;
+		cell *SPT;
+		cell MCHLIN;
+		cell LINECT;
+		cell ARGNO;
+		cell DBUGSW;
 
 	} EDB;
 #define EDBSZ 8
 
-	int *TVARPT;
-	int *HASHPT;
-	int *MTCHPT;
-	int *STOPPT;
-	int *LABPT;
-	int *INFFPT;
-	int SKVAL;
-	int SKLIN;
-	int OHSW;
+	cell *TVARPT;
+	cell *HASHPT;
+	cell *MTCHPT;
+	cell *STOPPT;
+	cell *LABPT;
+	cell *INFFPT;
+	cell SKVAL;
+	cell SKLIN;
+	cell OHSW;
 
 } SDB;
 #define SDBSZ 18
@@ -98,15 +98,15 @@ struct str_EDB {
 /*OPERATION MACRO DESCRIPTION BLOCK*/
 static struct str_OPDB {
 
-	int *TOPSPT;
-	int *MHSHPT;
-	int *SQPT;
+	cell *TOPSPT;
+	cell *MHSHPT;
+	cell *SQPT;
 	LinkType LINKPT;
-	int ARGLEN;
-	int OPTYP;
-	int SQNUM;
-	int SQSW;
-	int NTYPSW;
+	cell ARGLEN;
+	cell OPTYP;
+	cell SQNUM;
+	cell SQSW;
+	cell NTYPSW;
 
 } OPDB;
 #define OPDBSZ 9
@@ -117,9 +117,9 @@ static struct str_OPDB {
 /*VARIABLES USED IN PROCESSING OPT - ALL BRACKETS*/
 static struct str_ALL {
 
-	int *ALLPT;
-	int *OPTPT;
-	int *OPTHPT;
+	cell *ALLPT;
+	cell *OPTPT;
+	cell *OPTHPT;
 
 } ALL;
 #define ALLSZ 3
@@ -130,11 +130,11 @@ static struct str_ALL {
 /*VARIABLES REQUIRING DYNAMIC INITIALIZATION*/
 static struct str_DIB {
 
-	int *ENDPT;
-	int *PVARPT;
-	int *LFPT;
-	int PVNUM;
-	int GLBWSW;
+	cell *ENDPT;
+	cell *PVARPT;
+	cell *LFPT;
+	cell PVNUM;
+	cell GLBWSW;
 
 } DIB;
 #define DIBSZ 5
@@ -143,100 +143,100 @@ static struct str_DIB {
 
 /*MISCELLANEOUS VARIABLES*/
 
-static int *KNPT;
-static int *ETEMPT;
-static int *SVARPT;
-static int *FNDPT;
-static int *BFNDPT;
-static int *INFOPT;
-static int *BINFPT;
-static int *FFPT;
-static int *PARPT;
-static int *TEMPT;
-static int *TEMAPT;
-static int *CHANPT;
-static int *ERIAPT;
-static int *BESPT;
-static int *HTABPT;
-static int *IDPT;
-static int *TIDPT;
-static int *TSPT;
-static int *CLLFPT;
-static int *NARGPT;
-static int *STFFPT;
-static int *CINFPT;
-static int *DELPT;
-static int *WNSPT;
-static int *WNIDPT;
+static cell *KNPT;
+static cell *ETEMPT;
+static cell *SVARPT;
+static cell *FNDPT;
+static cell *BFNDPT;
+static cell *INFOPT;
+static cell *BINFPT;
+static cell *FFPT;
+static cell *PARPT;
+static cell *TEMPT;
+static cell *TEMAPT;
+static cell *CHANPT;
+static cell *ERIAPT;
+static cell *BESPT;
+static cell *HTABPT;
+static cell *IDPT;
+static cell *TIDPT;
+static cell *TSPT;
+static cell *CLLFPT;
+static cell *NARGPT;
+static cell *STFFPT;
+static cell *CINFPT;
+static cell *DELPT;
+static cell *WNSPT;
+static cell *WNIDPT;
 
-static int SKIPLV;
-static int NESTLV;
-static int OPLEV;
-static int BINDIC;
-static int LEVEL;
-static int INVOCT;
-static int TEMP;
-static int INDIC;
-static int CHLINK;
-static int PARNM;
-static int TYPE;
-static int IDLEN;
-static int BESTPL;
-static int OFFSET;
-static int MEVAL;
-static int BESLIN;
-static int CALTYP;
-static int TLINCT;
+static cell SKIPLV;
+static cell NESTLV;
+static cell OPLEV;
+static cell BINDIC;
+static cell LEVEL;
+static cell INVOCT;
+static cell TEMP;
+static cell INDIC;
+static cell CHLINK;
+static cell PARNM;
+static cell TYPE;
+static cell IDLEN;
+static cell BESTPL;
+static cell OFFSET;
+static cell MEVAL;
+static cell BESLIN;
+static cell CALTYP;
+static cell TLINCT;
 
-static int TEMPSW;
-static int PARSW;
-static int MASKSW;
-static int COPTSW;
-static int COPDSW;
-static int INSW;
+static cell TEMPSW;
+static cell PARSW;
+static cell MASKSW;
+static cell COPTSW;
+static cell COPDSW;
+static cell INSW;
 
 
 /*VARIABLES USED IN PROCESSING STRUCTURE REPRESENTATIONS*/
 
-static int *NODEPT;
-static int *NNODPT;
-static int *LNODPT;
-static int *EXIDPT;
-static int *OLLFPT;
-static int *OLDSPT;
-static int *NDEFPT;
+static cell *NODEPT;
+static cell *NNODPT;
+static cell *LNODPT;
+static cell *EXIDPT;
+static cell *OLLFPT;
+static cell *OLDSPT;
+static cell *NDEFPT;
 
-static int DELCT;
-static int OPTLEV;
+static cell DELCT;
+static cell OPTLEV;
 
-static int NODESW;
-static int KEYSW;
-static int CONSW;
-static int EXITSW;
+static cell NODESW;
+static cell KEYSW;
+static cell CONSW;
+static cell EXITSW;
 
 
 /*VARIABLES USED IN PROCESSING MACRO EXPRESSIONS OR INSERTS*/
 
-static int *VARPT;
-static int *OLIDPT;
-static int *FLAGPT;
+static cell *VARPT;
+static cell *OLIDPT;
+static cell *FLAGPT;
 
-static int OP1;
-static int SUM;
-static int NEGVAL;
+static cell OP1;
+static cell SUM;
+static cell NEGVAL;
 
-static int OPSW;
-static int VARSW;
-static int WSW;
+static cell OPSW;
+static cell VARSW;
+static cell WSW;
 
 
 
 /*VARIABLES USED ONLY IN ENVPR SECTION*/
 
-static int *PRSTPT;
-static int *PRTAPT;
-static int *PRTBPT;
-static int MTYPE;
+static cell *PRSTPT;
+static cell *PRTAPT;
+static cell *PRTBPT;
+static cell MTYPE;
 
 
 
@@ -244,7 +244,7 @@ static int MTYPE;
 
 
 /*TABLE OF OPERATION MACRO NAMES*/
-static int _Data[] = {
+static cell _Data[] = {
 
 0, ENDCHN, 5,'M','C','D','E','F', 270-8, 1, LOCMK, 4, 
 0, ENDCHN, 6,'M','C','S','K','I','P', 358-21, 1, LOCMK, 7, 
@@ -364,7 +364,7 @@ static int _Data[] = {
 /* RSL   : 453 */	StartLineCode, 
 /* RNL   : 454 */	'\n', 
 	0};
-enum { _DataSz = sizeof(_Data)/sizeof(int) };
+enum { _DataSz = sizeof(_Data)/sizeof(cell) };
 
 
 
