@@ -1,0 +1,2048 @@
+begin {
+    title{ML/I USER'S MANUAL}
+    css{style.css}
+    meta{keywords,ml1,ml-1,ML1,ML-1,ML/I,ml/i,ML-I,ml-i,mli,macro,text macro,macro processor,pre processor,macro-processor,pre-processor,text processing,programming language,STAGE2,M4,P. J. Brown,p. j. brown,P.J.Brown}
+    meta{description,User's manual for the ML/I macro processor.}
+    meta{author,P. J. Brown, University Mathematical Laboratory, Cambridge}
+}
+center{
+head1{ML/I USER'S MANUAL}
+head4{Third Edition<BR>P. J. Brown,<BR>University Mathematical Laboratory, Cambridge,<BR>June 1967}
+}
+blockquote {
+
+Transcribed from the original printed document and adapted to HTML by Parzival Herzog, March 2002.
+
+Note: This manual does not correspond to version AIE of ML/I. It corresponds to an earlier version. The earlier version
+    ol{
+        -did not include the varq{MCSTOP} operation macro which defines a stop marker;
+        -used semicolon to close operation macros, where version AIE uses newline (span{MComment,NL}.)
+    }
+}
+toc{}
+head1 {1 Introduction}
+head2 {1.1 General Description}
+
+ML/I is a general macro processor. It is general in the sense that it can be used to process any kind of text. The text may be in any programming language or natural language or it may be numerical data. The most important use of ML/I is to provide the user with a simple means of adding extra statements (or other syntactic forms) to an existing programming language in order to make the language more suitable for his own field of application. This process of extension may be carried to the level where the extended language could be regarded as a new language in its own right. Other uses of ML/I are program parameterization (e.g. a parameter might determine whether debugging statements are to be included in a program) and various applications in text editing or correction and data format conversion. ML/I is also suitable for use as the final pass of a compiler.
+
+This manual does not assume the reader has any previous experience of macro processors.   However, the reader who is familiar with macro processors might be interested in knowing the main features of ML/I before plunging into details. These features are:
+ul {
+    -Macros with a variable number of arguments.
+    -Delimiters of the arguments of each macro are chosen by the user, and a macro may have several possible patterns of delimiters, each with a different meaning.
+    -Macro-time integer variables.
+    -Macro-time assignment and b{go to} statements.
+    -No restrictions on nesting and recursion.
+    -Macro calls occurring anywhere in the text (i.e. calls do not have to appear in a particular field, nor do they have to be preceded by a "warning marker").
+    -Comprehensive error messages.
+}
+head2 {1.2 Organisation of the Manual}
+
+Chapters 2, 3, 4 and 5 of this manual describe ML/I in full detail. Chapter 6 describes error messages and Chapter 7 contains hints and examples. The reader may find it useful to look ahead to the examples in Chapter 7 if he has difficulty with the main text.
+
+Some Sections of this manual can be omitted on a first reading and these are marked with an asterisk.
+
+This manual is a general description of ML/I rather than a description of its implementation on a particular machine. The special features of each implementation are described separately. In the main description a feature is referred to as "implementation-dependent" if it varies between implementations, and the reader is required to refer to the documentation for his own particular implementation for details.
+
+A few features of ML/I as described in this manual may not be present in some implementations. In addition some implementations may include extra features.
+
+This manual contains no description of how ML/I is implemented and the reader who is interested in this is required to refer to separate documentation.
+head2 {1.3 Notation for Described Syntax}
+
+The notation used to describe syntax should be self-explanatory. An example of its use is the following description of a hypothetical varq{IF} statement:
+syntax{IF i{condition} THEN i{statement};}
+
+As can be seen, a syntactic form is defined by concatenating its constituents. A constituent that is itself the name of a syntactic form is underlined. The remaining constituents are literals.
+
+A notation borrowed from Brooker and Morris is used to indicate parts of syntactic forms that may optionally be repeated and/or omitted. In this notation a constituent or series of constituents that may optionally be omitted is written:
+syntax{[ i{constituents} ? ]}
+
+Constituents that may be repeated any desired number of times (once or more) are written:
+syntax{[ i{constituents} * ]}
+
+and constituents that may be omitted or repeated are written:
+syntax{[ i{constituents} *? ]}
+
+Thus if the above varq{IF} statement had an optional varq{ELSE} clause, it would be written:
+syntax{IF i{condition} THEN i{statement} [ ELSE i{statement} ? ]}
+
+and a hypothetical varq{SUM} statement which permitted any number of arguments, provided there were at least two, might be defined:
+syntax{SUM i{argument} [ , i{argument} * ]}
+
+Lastly, when there are several alternative forms for a constituent, these are written:
+syntax{
+( i{form_sub{1}} )
+( i{form_sub{2}} )
+(   .   )
+(   .   )
+( i{form_sub{N}} )
+}
+
+Thus an expression might be defined as:
+syntax{
+           (+)
+i{variable} [ (-) i{variable} *? ]
+           (*)
+}
+
+Note that the asterisk means that the syntactic forms enclosed within the brackets may be repeated; it is not required that identical text may be written at each repetition.
+head2 {1.4 Further Points of Notation}
+ul {
+    -When it is desired to emphasize the presence of a space, tab or newline in a piece of text, this is done by writing span{MComment,SPACE}, span{MComment,TAB} or span{MComment,NL}, respectively. Note that this is simply a point of notation and the reader should be careful not to interpret an occurrence of, say span{MComment,NL} in a specification as requiring that he write "varq{NL}".
+    -An integer is said to be positive only if it is greater than zero, and negative only if it is less than zero. Integers in ML/I are represented to a decimal base.
+}
+head2 {1.5 Improving ML/I}
+
+Readers are invited to criticize and suggest improvements in the specification of ML/I, in the description in this manual or in a particular implementation, and in particular to point out errors and ambiguities. Reports of implementation errors should be accompanied by enough material to reproduce the error and, if applicable, references to the statements in this manual that have been contravened.
+
+<HR>head1 {2 The Environment and its Constituents}
+head2 {2.1 Basic Action of ML/I}
+
+The basic action of ML/I is as follows. The user feeds to ML/I some text and an environment. The purpose of the environment is to specify that certain insertions, deletions, expansions, translations or other modifications are to be made in the text. ML/I performs the textual changes specified by the user. This process is called evaluation of text, and the text generated as a result of the changes is called the value text. The text being evaluated is called the scanned text. In many simple applications of ML/I, the process of evaluation consists of a good deal of straight copying, the value being the same as the original, but periodically a change is made and the generated value text is different from the original scanned text.
+
+The purpose of this Chapter is to explain the mechanisms at the disposal of the user and to give examples of their use. All the possible constituents of the environment will be described and the resultant textual changes will be explained by describing the form of the scanned text and the form of the corresponding value in each case.   The mechanisms for setting up the environment will be explained in subsequent Chapters.
+head2 {2.2 Character Set}
+
+The character set of ML/I, i.e. the set of allowable characters in the text it processes, is implementation-defined. However, the character set will normally contain a primary (upper case) set of letters varq{A} - varq{Z}, the numbers varq{0} - varq{9}, and a number of characters that are not letters or numbers. Characters that are not letters or numbers are called punctuation characters. (If input is from cards the characters tab and newline will not normally physically exist as characters on the cards. However the input routine may artificially add the character "newline" at the end of each line and might possibly have some arrangement for inserting tabs as well. If an implementation contains both upper and lower case letters in its character set, then these are treated as entirely different sets of characters and it is not possible to use a lower case letter interchangeably with its upper case equivalent.
+head2 {2.3 Text}
+
+A feature of ML/I is that it does not consider text character by character but in units of atoms. An atom is a single punctuation character or a sequence of letters and numbers that is surrounded by punctuation characters (assuming an imaginary punctuation character at the beginning and end of the text). There is no restriction on the length of an atom. To take an example, the text:
+syntax{
+PIG , span{MComment,TAB}  LAC span{MComment,SPACE}  4057
+1   2 3   4   5     6
+}
+would be regarded as six atoms as shown.
+
+The following definitions will be used in the rest of this manual. Text is a (possibly null) sequence of atoms. The source text is the text supplied as input to ML/I and the output text is the text derived from evaluating the source text. The physical form of the source text and output text is implementation-defined. The action of evaluating a particular piece of source text is called a process.
+head2 {2.4 Macros and Delimiter Structures}
+
+Before defining a macro it may be useful to consider the sort of text replacement that macros are designed to achieve. PDP7 Assembly Language will be taken as an example (but it will not be assumed the reader is necessarily familiar with this language). Assume the user wishes to introduce a new instruction of form:
+syntax{
+ESUB i{X}
+}
+meaning "subtract i{X} from the accumulator". Now this instruction is not in the PDP7 instruction set but its effect can be achieved by the three instructions:
+code {
+CMA     span{MComment,complement accumulator.}
+ADD i{X}   span{MComment,add i{X} to accumulator.}
+CMA     span{MComment,complement accumulator.}
+}
+
+The introduction of varq{ESUB} would be achieved as follows. The user would write his program as if varq{ESUB} were an extra machine instruction. Before the program was assembled it would be passed through ML/I with varq{ESUB}  defined as a macro name with the above three instructions as its replacement text. ML/I would replace each occurrence of varq{ESUB}  by its expanded form and the resultant output text could then be assembled normally. Each piece of text to be replaced is called a macro call and the text corresponding to i{X} above is called the argument of the call. (Within the replacement text of varq{ESUB}  it is necessary to specify that the argument of the call should be inserted immediately after varq{ADD}. This is done by a constituent of the environment called an "insert", which will be described later.)
+
+This example serves as a simple illustration of the primary use of ML/I, namely to set as a preprocessor to an existing piece of software to allow the user to introduce now statements of his own design into the existing language. Each new statement must be expandable in terms of the existing language.
+
+Macros may have any number of arguments. Arguments are separated by predefined atoms or series of atoms called delimiters. When defining a macro, the user specifies what the delimiters are. The macro name is regarded as a delimiter and is called the name delimiter to distinguish it from the remaining delimiters which are called secondary delimiters. The delimiter following the last argument of the call is called the closing delimiter. The general form of a macro call can, therefore, be represented as:
+syntax{
+i{name-delimiter} [ i{secondary-delimiter} *? ]
+}
+
+Every time  ML/I encounters in the scanned text an atom or series of atoms that has been defined as a macro name, it searches for the secondary delimiters (if any) and then replaces the entire macro call by the value of the replacement text for the macro. More details of the way macro calls are scanned are given in Sections 3.3 and 3.4.
+head3 {2.4.1 Examples of Macros}
+
+It may be instructive at this stage to consider a few more examples of macros. These examples, which are listed below, are all of simple macros with fixed delimiters. Macros with more elaborate patterns of delimiters will be considered later. Note, that ML/I could be used to add these macros to any desired programming language, whether high or low level.
+dl {
+    -Example 1.
+    :A macro to generate a loop, which has form
+syntax{
+DO  i{arg-A}  TIMES  i{arg-B}  REPEAT
+}
+
+    Here the delimiters are varq{DO}, varq{TIMES} and varq{REPEAT}.   varq{DO} is the name delimiter, and varq{TIMES} and varq{REPEAT} are secondary delimiters.   varq{REPEAT} is the closing delimiter.   ML/I does not require that macro calls be written on a single line, and calls of this macro would tend, in practice, to span several lines of text.
+
+    -Example 2.
+    :A macro of form
+syntax{
+MOVE FROM i{arg-A} TO i{arg-B} ;
+}
+
+    The name of this macro consists of the two atoms varq{MOVE FROM}.
+
+    -Example 3.
+    :A macro to interchange two variables, which has form
+syntax{
+INTERCHANGE ( i{arg-A}, i{arg-B} ) span{MComment,NL}
+}
+
+    In this example both the name and the closing delimiter consist  of more than one atom.   Note that ML/I does not, like some software, truncate long names such as varq{INTERCHANGE}.
+
+    -Example 4.
+    :Assume that within a program two different names, varq{COUNT} and varq{CONT}, have inadvertently been used for the same variable.   Then this error could be corrected using ML/I with varq{CONT} defined as a macro with varq{COUNT} as its replacement text.   Here the name delimiter, varq{CONT}, is also the closing delimiter.
+}
+
+The reader should, at this stage, appreciate why ML/I considers text as a sequence of atoms rather than a sequence of individual characters.   If the latter were the case, ML/I would be liable to take names such as varq{DOG} and varq{RANDOM} as calls of the above macro varq{DO} since each name contains the letters "varq{DO}".   As the situation stands, however, the letters "varq{DO}" would only be taken as a macro call if they were surrounded by punctuation characters.
+head3 {2.4.2 Delimiter Structures}
+
+The macros considered so far have had fixed delimiters. However, it is possible to have macros with any number of alternative patterns of delimiters.   As a very simple example of this consider the varq{ESUB}  macro.   In PDP-7 Assembly Language statements are terminated with either a tab of a newline, and so it would be desirable to allow both of these as alternatives for the closing delimiter of varq{ESUB} .
+
+In order to specify the patterns of possible delimiters of a macro the user specifies a delimiter structure.   Each macro has its own delimiter structure and other Constituents of the environment also have delimiter structures.   A delimiter structure is a set of delimiter specifications, each of which is a sequence of one or more atoms.   These sequences of atoms need not be distinct.   One or more of these delimiter specifications are designated as names of the structure.   The remainder are secondary delimiters.   With each delimiter specification is associated a specification of its successor(s).   This may be
+ol {
+    -null, or
+    -another delimiter specification within the structure, or
+    -a set of alternative delimiter specifications within the structure.
+}
+
+Successors specify what to search for next when scanning.   A delimiter with a null successor is a closing delimiter.   As an illustration of the use of a delimiter structure consider the scanning of a macro call.   During this scanning, each time a delimiter is found, the delimiter structure of the macro being called is referenced to find the successor(s) of the current delimiter and subsequent text is then scanned to try to find this successor.   This process continues until a closing delimiter is found.
+
+As an example of a delimiter structure, the delimiter structure of the varq{ESUB}  macro would contain three delimiter specifications with the following information about them:
+ol {
+    -varq{ESUB} name, with (2) or (3), below,  as its successor.
+    -span{MComment,TAB} secondary delimiter with no successor.
+    -span{MComment,NL} secondary delimiter with no successor.
+}
+
+The rules for setting up delimiter structures  (see Section 5.1) ensure that they have certain properties.   Among these properties are the following:
+ol {
+    -If there is more than one name each name is represented by a different sequence of  atoms.
+    -If a delimiter specification has alternative successors each is represented by a different sequence of atoms.
+    -The structure is connected.   This means that it must be possible to reach each secondary delimiter by a sequence of successors from some name.
+}
+head3 {2.4.3 Optional and Repeated Delimiters}
+
+It is possible, by designing a suitable delimiter structure, to have a macro with a variable number of  arguments, in particular a macro with optional arguments and/or with an indefinitely long list of arguments.   For instance, suppose it is desired to implement a macro with alternative forms:
+syntax{
+IF  i{argument}  THEN  i{argument}
+END
+}
+
+and
+syntax{
+IF  i{argument}  THEN  i{argument}
+ELSE  i{argument}
+END
+}
+
+This is done by specifying that either varq{ELSE} or varq{END} is the successor of varq{THEN}.   varq{END} is a closing delimiter and varq{ELSE} has successor varq{END}.
+
+As a second example consider a macro of form:
+syntax{
+SUM  i{argument}  [  ( + )  i{argument} *? ] ;
+                  ( - )
+}
+
+This macro has an indefinite number of arguments, separated by plus or minus signs.   Its delimiter structure has four members as follows:
+ol {
+    -varq{SUM} name with (2), (3) or (4) as successor.
+    -varq{+} secondary delimiter with (2), (3) or (4) as successor.
+    -varq{-} secondary delimiter with (2), (3) or (4) as successor.
+    -varq{;} secondary delimiter with no successor.
+}
+head3 {2.4.4 Macro Definitions}
+
+Now that the basic concepts behind macros  have been introduced, it is possible to explain more exactly what makes up a macro, definition.  Macro definitions are the most important constituents of the environment.     A macro definition consists of:
+ol {
+    -A delimiter structure.   The name delimiter(s) of this structure are the macro names.
+    -A piece of replacement text.
+    -An integer exceeding two called the capacity, the purpose of which is explained in Section 2.6.1.
+    -An on/off option.   If this option is on, a macro is called a normal-scan macro.  Otherwise it is called a straight-scan macro.   The effect of  this option is explained in Section 2.10.
+}
+
+The reader need not for the moment concern himself with (3) and (4) since nearly all macros will be normal-scan and will have capacity three.
+head3 {2.4.5 The Difference between Macros and Subroutines}
+
+There is often confusion between the purpose of macros and the purpose of subroutines.   Macros, however, always generate in-line code and so this code is inserted as many times as the macro is called.   Subroutines use out-of-line code and there is only one  copy of  this code for a particular program.   Thus macros are used only when  the code to be inserted is short or highly parameterized.   It would not be convenient, for instance, to use subroutines  to  perform the functions of any of the macros used as examples in  previous Sections.
+head3 {2.4.6 Impossible Replacements}
+
+It is  worth noting some of the types of replacement that it is not  possible to perform by means of macros.   Below are two examples of illegal syntax of macro calls, together with possible correct forms.
+dl {
+    -Wrong
+    :syntax{i{arg-A} = i{arg-B} ;}
+
+since each macro call must start with a macro name.
+    -Right
+    :syntax{SET  i{arg-A} = i{arg-B} ;}
+
+    -Wrong
+    :syntax{$ i{character}}
+
+It is not possible to define an argument as the character (or atom) immediately following a given name. Every argument must be followed by some code-defined delimiter.
+    -Right
+    :syntax{$  i{argument} ;}
+}
+head2 {2.5 Introduction to Macro-time Variables and Statements}
+
+The form of the value of a call of such macros as the varq{IF} and varq{SUM} macros used earlier as examples would have to depend on the particular patterns of delimiters that were used in the call.   For instance:
+code {
+SUM  ALPHA + BETA ;
+}
+
+would generate an entirely different set of instructions from:
+code {
+SUM  ALPHA - BETA - GAMMA + X + Y - Z;
+}
+
+and,  in the  case of varq{IF},  the form of the value text would depend upon whether varq{ELSE} was present.   Macros such as these,  therefore,  are more complicated than the varq{ESUB}  case, where a fixed skeleton of  code consisting of three machine instructions was substituted for each call.   The only variable element in the varq{ESUB}  case is the form  of its argument.   In the more complicated cases,  where the delimiters provide  a second  variable  element,  the  user has to  write a little program  which is  executed  by ML/I and tests the form of the delimiters used and generates code  accordingly.    In the case  of varq{SUM},  which has an  indefinitely long list  of arguments  and delimiters,  this program would involve a simple repetitive loop  to iterate through the  list.
+
+Hence ML/I contains an elementary programming language  of its  own. This language contains an  assignment  statement,  a conditional  b{go to} statement,  labels and integer variables.    All these are called macro-time entities to distinguish them from the corresponding execution-time entities, and the  reader must be careful not to confuse the two.   The difference  is illustrated  thus:  the  varq{DO} macro of Section  2.4.1 would generate a loop which was performed at execution-time and controlled by an  execution-time  variable;  on the other hand the value text for the varq{SUM} macro would  be generated by  a macro-time loop controlled by a macro-time variable.
+
+Macro variables and  macro labels  are considered in the next Section.    Macro-time statements  are  considered in  detail in Chapter 4.
+head2 {2.6 Inserts}
+
+This  Section describes how  quantities can be  inserted into text.    In  particular it describes  how  arguments of macro calls are inserted  into replacement  text.   However,  first it is  necessary to consider  some of  the  quantities, in  addition to  arguments that  may be inserted  into text.
+head3 {2.6.1 Macro Variables}
+
+Macro variables are  integer variables available to  the user at macro-time.    ML/I  contains  facilities  for performing arithmetic on these  variables,  testing their values,  and inserting their  values into the  text.   They  are  useful  as switches and for  counting  (e.g.  in processing macros  with a variable number  of arguments).
+
+There are two kinds  of macro variables, namely permanent variables,  referred  to as varq{P1, P2,  ...}, and temporary variables, referred to  as  varq{T1, T2, ...} .   An implementation-defined  number of permanent  variables is  allocated at  the  start of  each process and the user may  allocate extra  permanent variables  if he desires  (see Section 5.4.4).   Once allocated, permanent  variables  are never released.   Permanent variables have global scope;  this means that they may be referred to anywhere.
+
+Temporary variables,  on  the other hand, have a more local  scope. During the evaluation of the source text  there are no temporary variables in existence.   However, each time a macro call is made a number of temporary variables is allocated and those remain in existence while the replacement text of the macro is being evaluated. The number of temporary variables allocated at the call of a macro is given by the capacity of the macro (see Section 2.4.4).   The capacity is usually three.   If temporary variable i{N} is referenced during the evaluation of the replacement text of a macro call, this is taken to mean the i{N}th temporary variable associated with the call. Since, as will be seen later, it is possible to have macro calls within macro calls, it is possible to have several allocations of temporary variables in existence at the same time.
+head3 {2.6.2 Initialization of Macro Variables}
+
+The initial values of all macro variables are undefined except for the values of the first three temporary variables of each allocation, which are initialized as follows:
+ul::CLASS=nomark{
+    -b{varq{T1}}: the number of arguments of the current macro call;
+    -b{varq{T2}}: the number of macro calls so far performed by ML/I during the current process.   The importance of this number is that it is unique to the current call;
+    -b{varq{T3}}: the current depth of nesting of macro calls (i.e. the number of calls, including the present one, currently being processed).
+}
+
+It is to be emphasized that these are initial values and the user is free to change them if he wishes.
+head3 {2.6.3 Subscripts and Macro Expressions}
+
+In the previous Sections macro variables were specified by a letter followed by a number (e.g. varq{P2}), but there are other possibilities.   The general form of a macro variable is:
+syntax{
+( P )
+( T )  i{subscript}
+}
+
+where a i{subscript} is on unsigned positive integer or a macro variable. The value of the i{subscript} specifies the macro variable to be referenced.   Thus if varq{T3} has value 4, then varq{PT3} would specify varq{P4}.  As a more complicated example, if varq{T1} had value 2 and varq{P2} had value 6, then varq{TPT1} would specify the sixth temporary variable.
+
+Macro variables can be combined into macro expressions, which are used when it is desired to perform arithmetic calculations during macro generation.   Examples of macro expressions are:
+ul {
+    -varq{1},
+    -varq{- 6},
+    -varq{3 - P1},
+    -varq{- TT1 - 145/P2 + P3 * 6}.
+}
+
+The general form of a macro expression is:
+syntax{
+            ( / )
+            ( * )
+i{primary}  [  ( + )   i{primary} *? ]
+            ( - )
+}
+
+where a i{primary} has form:
+syntax{
+[  ( + ) *?  :  i{operand} ]
+   ( - )
+}
+
+where an i{operand} is an unsigned integer or a macro variable. Redundant spaces can occur anywhere in macro expressions except within operands.
+
+The result of a macro expression is the integer derived from calculating the expression by the ordinary rules of arithmetic. Unary operators are performed first, followed by the binary operators from left to right with the proviso that multiplication and division take precedence over addition and subtraction.   Division is truncated to the greatest integer that does not exceed the exact result. Division by zero is detected as an error.   Examples are:
+table {
+thr{Expression      |Result}
+tdr{varq{1+2*3}      | 7}
+tdr{varq{3 * 7/8}    | 2}
+tdr{varq{7/8 *  3}   | 0}
+tdr{varq{-5/4}       | 2}
+tdr{varq{5/-4}       | 2}
+tdr{varq{-4 /-3 * -6}| 6}
+}
+head3 {2.6.4 Integer Overflow}
+
+Each implementation has a maximum absolute value which must not be exceeded by any integer derived during the calculation of a macro expression or subscript.   The effect of exceeding this value is implementation-defined.
+head3 {2.6.5 Macro  Labels}
+
+Since  there  is a facility for a macro-time  b{go to},  there  is
+also  a facility for placing macro-time labels.    These  are  called
+macro labels.   Each macro label is designated by  a unique positive
+integer.
+
+2.6.6.   Macro Elements
+
+Macro  variables,  macro labels,  arguments  and delimiters  are collectively called macro elements.  It is  convenient to regard macro elements as  part of the environment.    The  full details  of how macro elements are added to the environment are explained  in Section 4.4, but in essence the rule is that  every time  a macro is called its  arguments and delimiters plus a set of temporary variables are  automatically added  to the environment and this supplemented environment is used to evaluate  the  replacement text of the call.    Similarly when a macro label is  encountered  its position  is  "remembered" by adding it to the  environment.
+head3 {2.6.7 Insert Definitions}
+
+It  is  now possible to define the constituent of the environment, called an  insert definition,   which  is used for such purposes  as  to tell ML/I to insert a particular argument of a macro at  some  point in  its replacement text.    An insert definition consists  of:
+ol {
+    -A  delimiter structure.    Since  all  inserts have fixed delimiters  and exactly one argument,  this delimiter structure will be a simple one.   It  will consist  of a  name  with a single successor, this  successor  being  a closing delimiter; and
+    -An  on/off option.    If  this  option  is  on, an insert is called  protected;   otherwise it is  called unprotected. The use  of  this  option, which need  not  be of much concern to  the  average  reader, is described  in  Section 4.
+}
+
+At each point  where  the user  wishes something  to be inserted he writes the following  construction,  called an insert:
+syntax{i{insert-name}  i{argument}  i{delimiter}}
+
+In the rest of this manual, for the purpose of examples, it will be assumed that the atom "varq{~}" is an i{insert-name}, with the atom "varq{.}" as its closing i{delimiter}.   With this assumption the following are examples of inserts (the exact meaning of these will become apparent later):
+ul {
+    -varq{~A6.}
+    -varq{~P1.}
+    -varq{~LT2.}
+    -varq{~WA P9-16*T3.}
+}
+
+On encountering an insert, ML/I evaluates the argument of the insert (in case it contains macro calls, etc.) and the resulting value text acts as a specification of what to insert.   The value text must consist of a flag followed by a macro expression.   In the first above example the flag would be varq{A} and the macro expression would be varq{6}.   The flag may be null or it may be any of the following: varq{A, B, D, L, WA, WB} or varq{WD}.   Any number of redundant spaces is allowed before, after or within a flag.
+
+The meanings of the various flags are explained below.   In each explanation i{N} is used to represent the value of the macro expression following the flag.   More examples are given in the next Section.     An attempt to insert something which does not exist (e.g. the third argument of a macro with only two arguments) results in an error.   The meanings of the flags are:
+dl {
+    -varq{A}
+    :This flag is used within the replacement text of a macro to evaluate and insert the i{N}th argument of a call of the macro.   Any spaces at the beginning or end of the argument are deleted before it is evaluated.   In the case of this flag and in cases (b) and (c) below the piece of text that is evaluated and inserted is called the inserted text.
+    -varq{B}
+    :Same as varq{A} except that spaces are not deleted.
+    -varq{D}
+    :Same as varq{B} except that the i{N}th delimiter, rather than the i{N}th argument, is inserted.   The name of a macro is considered as delimiter zero, and the i{N}th delimiter is thus the delimiter following the i{N}th argument.
+    -varq{WA, WB, WD}
+    :Same as varq{A, B, D}, respectively, except that the inserted text is not evaluated but is inserted literally, exactly as written.   ("varq{W}" stands for "Written".) The difference between this and the previous cases arises if the inserted text itself involves macro calls, inserts, etc.   In the previous cases these are evaluated; in this case they are not.
+    -i{(null})
+    :The numerical value of i{N}, represented as a character string, is inserted.   This character string contains no redundant leading zeros.   It is preceded by a minus sign if i{N} is negative; otherwise no sign is present.
+    -varq{L}
+    :This is used to place a macro label and is rather different from the above cases in that nothing is inserted (i.e. the value of the insert is null).   The label i{N} is, if acceptable, added to the current environment and may be the subject of a macro-time b{go to}.   A macro label is acceptable if it is inserted within a piece of replacement text or inserted text and has not already been defined within that text. It is legal to insert a label in the source text but since, as will be seen later, it is not possible to have a backward b{go to} within the source text, such labels are not added to the environment (i.e. they are "forgotten").   Macro labels are local to the piece of text in which they occur, and there is no harm in using the same label numbers within different pieces of text.
+}
+head3 {2.6.8 Examples of Inserts}
+
+The following examples illustrate the use of inserts;
+ol::class=alpha{
+    -The replacement text of the varq{ESUB}  macro of Section 2.4 might be written:
+code {
+CMA
+ADD  ~A1.
+CMA span{MComment,NL}
+}
+    or even:
+code {
+CMA
+ADD  ~A1.
+CMA~D1.
+}
+
+    The latter form would have the advantage of inserting newline or tab according to which one was written in the call.
+
+    -In the case of the varq{DO} macro of Section 2.4.1 the replacement text would involve an execution-time label.   It is imperative that a different execution-time label be generated for each call of varq{DO}.   This could be achieved by using the initial value of varq{T2}. The label could, for example, be written:
+    code {ZZ~T2.}
+
+    In this case if two successive calls of varq{DO} occurred at the start of the source text then varq{ZZ1} would be generated at the first call and varq{ZZ2} at the second.
+
+    -If varq{SWITCH} is a macro name with replacement text varq{P1}, then it is possible to write:
+    code {~SWITCH.}
+
+    to insert the first permanent variable.   The reason is that the argument of an insert is evaluated before being processed and the call of the varq{SWITCH} macro would be performed during this evaluation.
+
+    -The occurrence of varq{~A1.} in the replacement text of the macro call:
+    code {MOVE FROM JACK TO JOHN;}
+
+    would cause "var{JACK}" to be inserted, whereas the occurrence of varq{~B1.}  would cause "var{ JACK }" to be inserted.
+    -If it is  desired to insert the name of a macro into its replacement text this can be done by writing varq{~WD0.}    (The reason for having this facility is that macros can have several alternative names.) In general it would be wrong to use varq{~D0.} instead, since this form causes any macro calls within the delimiter to be performed.   But delimiter zero is the macro name itself and hence an endless recursive loop is likely.   In fact when inserting delimiters it is usually better to use a varq{W}.
+
+    -This example rather jumps the gun in that it uses the macro-time statements varq{MCSET} and varq{MCGO} which have not yet been  defined.    However,  if the reader cares to try to understand this example at this stage it may give a useful insight into the purpose of the preceding material.   The example shows how the replacement  text of  the  varq{SUM} macro  could  be  written. (The comments at the side  are  for  the  reader's  benefit and do not form part of  the replacement  text.)
+
+code {
+LAC  ~A1,                  span{MComment,Generate code to load accumulator with first argument,}
+q{MCSET} T2 = 1 ;             span{MComment,Use T2 as loop counter.}
+~L4. q{MCGO} L1 IF ~DT2. = +; span{MComment,Test if current  delimiter is plus}
+q{MCGO} L2 IF ~DT2. = -;      span{MComment,or minus.}
+q{MCGO} L0 ;                  span{MComment,If neither then  exit. (L0) has a special meaning.)}
+~L2. ESUB ~AT2+1.          span{MComment,Generate code to subtract current argument.}
+q{MCGO} L3;
+~L1. ADD ~AT2+1.           span{MComment,Generate code to add current argument.}
+~L3. q{MCSET} T2 = T2+1;      span{MComment,Increase T2 and  continue loop.}
+q{MCGO} L4;
+}
+}
+head2 {2.7 Skips}
+
+The description so far has  implied that  every  occurrence of a macro name in scanned text is taken as the start  of a  macro call. This would mean that the user had no  easy means of  getting macro  names or, for that matter, insert names  into his value  text.  Moreover, if he were unfortunate enough to use  a macro name  in his comments, then ML/I would take this as a macro call  and would  start  searching  for delimiters.   To get around these  difficulties,  the  user  places skip definitions in his environment,  and by  this means can cause ML/I to ignore comments and to take certain  strings as literals.
+
+A skip definition consists of:
+ol {
+    -A delimiter structure. The names of this structure are called skip names.
+    -Three on/off options.   These options are:
+    ol::class=alpha{
+        -the text option, var{b{T}};
+        -the delimiter option, var{b{D}}; and
+        -the matched option, var{b{M}}.
+    }
+}
+
+The action of ML/I on finding a skip name is similar to the action on finding a macro name.   In both cases a search for delimiters is made until a closing delimiter is found.   The text from the skip name to its closing delimiter is called a skip. A skip, therefore, has form:
+syntax{i{skip-name} [ i{argument} i{secondary-delimiter} *? ]}
+
+In most practical applications of skips there will be exactly one i{argument}.   The arguments of skips are treated as literals, exactly as if all macro definitions, insert definitions and warning markers (see later) had been temporarily removed from the environment during the scanning of the skip.   There is no replacement text associated with a skip; instead the value of a skip is defined simply by the setting of two of its options.   These options, which are independent of one another, have the following effect:
+ol {
+    -If the delimiter option is on, then the delimiters of the skip are copied over to the value text; otherwise they are not.
+    -If the text option is on, then the arguments of the skip are copied over to the value text; otherwise they are not.
+}
+
+As an example of the use of a skip assume the source text contains comments that begin with the word varq{COMMENT} and end with a semicolon.   In order to skip these comments the user would define varq{COMMENT} as a skip name with semicolon as its closing delimiter. In this case if the following comment occurred:
+code {COMMENT THIS DO LOOP ZEROIZES ARRAY X;}
+
+then its value (i.e. the piece of text copied over to the value text) would be one of the following:
+ol {
+    -Both varq{D} and varq{T} set:
+    code{COMMENT THIS DO LOOP ZEROIZES ARRAY X;}
+    -Neither varq{D} nor varq{T} set: the value would be null.
+    -Only varq{D} set:
+    code{COMMENT;}
+    -Only varq{T} set:
+    code{THIS DO LOOP ZEROIZES ARRAY X}
+}
+
+If varq{COMMENT} was not defined as a skip at all then comments would normally be copied over to the value text as is the case when varq{D} and varq{T} is set. However, if in the above example varq{DO} was a macro name then ML/I would try to find the delimiters of varq{DO} and replace the call of varq{DO} by its replacement text.   This is clearly undesirable.   The chances are the entire source text would be scanned without finding the required delimiters.   Hence the use of skips to inhibit the recognition of macro names within certain contexts.
+
+It will be assumed in the rest of this manual that varq{COMMENT} is a skip name with semicolon as its closing delimiter.
+head3 {2.7.1 Matched Skips and Straight Skips}
+
+Assume the user has written the comment:
+code {COMMENT THIS COMMENT MARKS THE HALF-WAY STAGE;}
+
+In this case the skip name varq{COMMENT} appears within an argument of the skip varq{COMMENT}.     However, it is clearly undesirable that ML/I should treat the second varq{COMMENT} as a nested skip and try to match it with a semicolon.   To prevent this happening varq{COMMENT} would be defined as a skip with the matched option off.   This is called a straight skip.
+
+However, there are applications of skips where it is desirable for nested skips to be recognised, and such skips have the matched option on.   They are called matched skips.   Examples of applications of matched skips are "strings" in Algol, which allow  nested string quotes and "literal brackets", which are described later.   If ML/I encounters any skip name during the scanning of a matched skip it matches the nested skip with its delimiters before matching the containing skip with its delimiters.   The scanning process is described in more detail in Section 3.4.   In a nest of skips the value is entirely controlled by the options associated with the outermost skip.
+head3 {2.7.2 Literal Brackets}
+
+It is usual to have in each environment a skip definition consisting of a name and a closing delimiter with the options set in such a way that at every occurrence of the skip the argument is copied and the delimiters deleted.   Such skips are called literal brackets.  It will be assumed in the rest of this manual that the name "var{&<}" with closing delimiter "var{>}" have been defined as a pair of literal brackets.   If it was required to copy a piece of text literally over to the value text, ignoring all macro calls and inserts, then the text would be written:
+syntax{&< i{text} >}
+
+The process of evaluation would consist simply of removing the literal brackets.   Literal brackets always have the matched option on.  The reason for this will become apparent in Section 4.2.
+head3 {2.7.3 Example of a Matched Skip}
+
+The following example, which is rather more complicated than any situation likely to arise in practice, illustrates the full implications of the rules for the matching of skips.
+
+Example    In the text:
+code {&< AAA &< BBB COMMENT &< ; CCC > DDD >}
+
+the initial "var{&<}" is matched with the last "var{>}".   (The occurrence of "var{&<}" after varq{COMMENT} is not recognised as a skip name since varq{COMMENT} is a straight skip.)   The value of this text is:
+code {AAA &< BBB COMMENT &< ; CCC > DDD}
+
+This value is independent of how the delimiter and text options for varq{COMMENT} are set.
+head2 {2.8 Warning Markers}
+
+Up to now, ML/I has been described as if every occurrence of a macro name not within a skip is taken as a start of a macro call. In fact this is only true if the environment is in free mode.
+
+If he wishes, the user may place the environment in warning mode by defining one or more warning markers.  Any atom or series of atoms may be defined as a warning marker.   In warning mode each macro call must commence with a warning marker.   Optional spaces are allowed between the warning marker and the macro name which follows it.   Thus if varq{CALL} were a warning marker, the varq{ESUB}  macro would be called by writing:
+code {CALL ESUB  X  span{MComment,NL}}
+
+In warning mode each occurrence of a warning marker must be followed by a macro name.   Any macro name not preceded by a warning marker is not recognised as such.
+
+The essential difference between warning mode and free mode is that in the first case all macro calls have to be specially marked by preceding them with warning markers whereas in the second case all macro names that are not to be taken as macro calls have to be specially marked by enclosing them in skips.
+
+Note that warning markers only apply to macro calls, and must not be used to precede inserts or skips.   These latter are always recognised, irrespective of the mode of the scan.
+head2 {2.9 Summary of the Environment}
+
+All the constituents of the environment have now been defined. To recap these are:
+ol {
+    -Macro definitions.
+    -Insert definitions.
+    -Skip definitions.
+    -Warning marker definitions.
+    -Temporary variables.
+    -Permanent variables.
+    -Arguments.
+    -Delimiters.
+    -Macro labels.
+}
+
+The term construction is used as a collective name for skips, inserts and macro calls and the term name environment is used as a collective name for constituents 1-4 above since the names of these constituents are used to recognise constructions in the scanned text.
+head2 {2.10* Normal-Scan Macros and Straight-Scan Macros}
+
+This Section explains the difference between normal-scan macros and straight-scan macros.   However, straight-scan macros have only limited uses and the reader may choose to skip this Section and assume that all macros are normal-scan.
+
+The difference between the two types of macro arises in the scanning of macro calls.   In the case of a normal-scan macro constructions nested within the call are recognised, whereas in the case of a straight-scan macro the effect is as if the name environment were temporarily removed during the scanning of the call. As an example of the use of a straight-scan macro, consider a language where comments are commenced with the word varq{NOTE} and ended with a semicolon.   Assume it is desired to use ML/I to map this language into a language where comments are enclosed between the atoms "varq{[}" and "varq{]}".     It is not possible to achieve this transformation by the use of skips since the options on skips do not permit the insertion of extra characters and normal-scan macros are inadequate since it is not desired to recognise macro names within comments. Hence varq{NOTE} would be defined as a straight-scan macro.   Its replacement text would be:
+code {~A1.}
+
+The replacement text of a straight-scan macro is evaluated in exactly the same way as that of a normal-scan macro.
+
+The reader will no doubt have noticed that there is an analogy between the two types of macro and the two types of skip.   In fact any straight skip can be represented as a straight-scan macro. However, straight skips are preferable, where possible, since they are slightly easier to define and much faster in execution.   The analogy between normal-scan macros and matched skips is not so close. Normal-scan macros permit any constructions to be nested within calls of them whereas matched skips only allow further skips to be nested within them.
+head2 {2.11 Name Environment Used for Examples}
+
+To avoid unnecessary repetition, a fixed name environment will be assumed in all subsequent examples.   This environment consists of:
+ol {
+    -The atom "varq{~}" with closing delimiter "varq{.}" as an insert definition.
+    -The atoms "var{&<}" and "var{>}" as literal brackets.
+    -varq{COMMENT} as a straight skip with closing delimiter semicolon.
+    -The varq{DO} and varq{MOVE FROM} macros of Section 2.4.1.
+    -The varq{ESUB}  macro of Section 2.4.
+    -No warning markers.
+}
+
+All the macros above are taken to be normal-scan.
+<HR>head1 {3 Text Scanning and Evaluation}
+head2 {3.1   Nesting and Recursion}
+
+Constructions may be nested to any desired depth, and may appear within replacement text.   Furthermore, recursive macro calls are allowed.   In other words, any construction is allowed with any piece of replacement text or inserted text, and a macro may be called while evaluating its own replacement text.   However, constructions must be properly nested.   This means that each construction must lie entirely within a single piece of replacement text, entirely within a single piece of inserted text or entirely within the source text. Apart from this obvious restriction, ML/I contains no restrictions on nesting and recursion.
+
+As a result of nesting and recursion, the process of text evaluation is in general a recursive one.   At the beginning of a process ML/I starts evaluating the source text.   During this evaluation it will in general encounter a macro call.   This will cause it to temporarily suspend the evaluation of the source text and start evaluating the replacement text of the call.   While evaluating this replacement text, ML/I may encounter an insert, and this will cause it to suspend the evaluation of the replacement text and start evaluating some inserted text.   Alternatively, it may encounter a nested macro call.   Thus at any one time several pieces of text may be in the process of evaluation.
+
+This situation is liable to lead to ambiguities in terminology, so it is necessary to clarify some of the terms that will be used. The terms "the scanned text", "the current environment" and "the current point of scan" will always refer to the text actually being evaluated, not to any piece of text whose evaluation has been temporarily suspended.   ML/I is said to be evaluating inserted text if the scanned text is inserted text, and a similar definition applies to "evaluating replacement text".    ML/I is said to be evaluating the source text if it is not within the evaluation of any macro calls or inserts.
+head2 {3.2 Call by Name}
+
+Arguments and delimiters are evaluated each time they are inserted, rather than when the call in which they occur is scanned. In other words they are "called by name" rather than "called by value".   In most cases, of course, this choice of approach makes no difference to the final result, but it does have an effect if the environment changes between the time an argument is scanned and the time it is inserted.
+head2 {3.3 Details of the Scanning Process}
+
+When text is evaluated it is scanned atom by atom until  the end is reached   All text, whether the source text, replacement text or inserted text, is scanned and evaluated, in the same way. In general each atom of the scanned text is compared with all the names in the environment to see if a match can be found.   However, as was seen in the previous Chapter, some types of name are not recognised under certain circumstances.     The complete list of such circumstances is as follows:
+ol {
+    -No names are recognised within a straight skip or straight-scan macro call.
+    -Apart from skip names, no names are recognised within a matched skip.
+    -In warning mode macro names are not recognised except after warning markers.   After a warning marker no names except macro names and no secondary delimiters are recognised (unless an error occurs, see Section 6.3.4).
+}
+
+When a construction name is found a search is made for its closing delimiter.  This process is described in the next Section.
+
+Some names in the environment may consist of more than one atom.   In this case when an atom of the scanned text is found, to match the first atom of the name the scanning process looks ahead to see if the remaining atoms of the name follow this atom.   (This look-ahead is abandoned if the end of the current text is reached.) If a match is found scanning is resumed beyond the last atom of the name.   The user can specify for each pair of atoms of a multi-atom name whether spaces between the atoms are to be ignored by the scan. Multi-atom secondary delimiters are matched in exactly the same way as multi-atom names.
+
+Apart from these cases of multi-atom delimiters the scan always proceeds atom by atom.   Each atom not within a construction is copied over to the value text.   Atoms within skips may or may not be copied, according to the option settings.   Atoms within macro calls or inserts are never copied over to the value text since the very purpose of these constructions is to perform a replacement.
+head2 {3.4 The Method of Searching for Delimiters}
+
+When ML/I encounters a construction name, it searches for each of the secondary delimiters until the closing delimiter is found (except in the case where the construction name is its own closing delimiter, when no searching is required).   In general an error message (see Section 6.3.5) is given if the end of the current piece of text is reached before the closing delimiter has been found.   In this case the construction is said to be unmatched. Exclusive delimiters, however, provide a slight exception to this rule (see next Section).  If, during the search for the delimiters of a construction, a nested construction is encountered, then the search for the delimiters of the outer construction is suspended until the closing delimiter of the nested construction has been found.   Nested constructions can only arise within inserts, matched skips and normal-scan macros.   Since arguments are called by name rather than by value, nested constructions are not evaluated when scanned over during the search for delimiters of a containing construction.   Evaluation occurs only when the argument containing the nested construction is inserted.
+
+The process of searching for closing delimiters is illustrated by the following rather pathological example (remember that the name environment of Section 2.11 applies to this and all subsequent examples).
+code {
+DO  3  TIMES  <  REPEAT  DO  >
+    ESUB  REPEAT
+    DO  REPEAT  TIMES
+    REPEAT
+REPEAT
+}
+
+In this example the first varq{DO} is matched with the last varq{REPEAT}, since the search for the varq{REPEAT} for this first varq{DO} is suspended during the scanning of the  nested constructions var{&<}, varq{ESUB}  and varq{DO}.   Furthermore the occurrence of varq{DO} within the literal brackets is not recognised as a macro name.
+
+In general, a single closing  delimiter cannot terminate two separate constructions.     Thus two  successive varq{REPEAT}s are needed. in the above example to close both  the varq{DO} macros.   However, exclusive delimiters again provide  an exception to the rule.
+
+As a further example, if the  user were foolish enough to write:
+code {MOVE  FROM  TO  TO  PIG;}
+
+then the first varq{TO} would be taken as the delimiter of varq{MOVE FROM}. What he should write to make the second varq{TO} the delimiter is:
+code {MOVE  FROM  < TO > TO   PIG;}
+
+However, there is nothing wrong with writing:
+code {MOVE  FROM  PIG  TO  TO ;}
+
+In practice, if delimiter names are chosen sensibly, problems such as the above rarely arise.
+head2 {3.5* Exclusive Delimiters}
+
+(It is highly recommended that this Section be skipped on a first reading as it describes a rather complicated feature which is only occasionally needed.)
+
+In the normal way, after a construction has been scanned over and replaced by its value, scanning is resumed with the atom following the closing delimiter of the construction.   Hence the closing delimiter is taken as part of the construction.   In a few cases, however, it is more convenient to regard the closing delimiter as external to the construction.   Such a delimiter is called on exclusive delimiter.    Only macros and skips may have exclusive delimiters and exclusive delimiters are always closing delimiters. After a construction with an exclusive delimiter has been dealt with, scanning is resumed at the exclusive delimiter rather than beyond it.
+
+Exclusive delimiters are useful when it is desired to use a single delimiter as a closing delimiter of several nested constructions.   For example an varq{IF}  macro might have form:
+syntax{IF  i{condition}  THEN  i{nested macro call}  span{MComment,NL}}
+
+where the nested macro call is terminated,  like varq{IF},  by the closing newline.    In this case,  it would be necessary to define newline as an exclusive delimiter of any macro that  could be nested within the varq{IF} macro.   Then when the scan had used the newline  to close the nested macro call it would re-scan it and use it again to close the varq{IF} macro.
+
+A difficulty arises in the  above example when,  within the replacement text of varq{IF},  the second argument is inserted.    The problem is that  the nested macro  call is  unmatched within this argument, since  its closing delimiter, the  newline,  lies beyond the end of the argument.   ML/I resolves this problem by using the following rule:  if, when  inserting the i{N}th  argument  of a macro  call, a construction is unmatched then  the i{N}th  delimiter is examined  and if this delimiter (or a series of atoms at  the start  of it) is  an exclusive closing delimiter which closes  the apparently unmatched construction then this construction is considered as  matched and processing proceeds normally.   If there  is a nest of unmatched constructions then this rule is successively applied  to all the constructions in turn.    (In fact this rule is such  a natural one that  the  user might not realize that there  is any logical problem at all.)
+
+Note that  it is quite legal to insert an exclusive  delimiter in the replacement text of the  macro call to which it  belongs.    It is even legal to define a name  delimiter  as an exclusive  delimiter (though this is  almost certain  to  lead to an endless  loop). Furthermore  it is quite legal  to  have both  exclusive  delimiters and ordinary  closing delimiters within the same delimiter  structure.
+
+Exclusive  delimiters are  sometimes  useful in simpler applications where no nesting is  involved.    For instance  if it was desired to delete PDP-7 Assembly  Language comments but  leave  the closing newline  or tab, then these  two could be defined as exclusive delimiters.
+
+As  a more  complicated example,  consider a language  in  which macro  calls  were  one  to a line  with the macro name coming  first.   In this case  it  might  be convenient  to  give  newline  a double  use:  firstly as  an  exclusive  delimiter  of the macro on the  previous  line  and secondly  as  a warning marker to precede the  macro  name  on  the next line.
+head2 {3.6*   Dynamically Generated  Constructions}
+
+The method  of  scanning, with  the requirement that calls be properly nested,  means that all the  delimiters  of  a construction must be in the same piece of text.   This rule, which is very desirable since it leads to the early detection of genuine errors, should be borne in mind by the user who wishes to generate constructions dynamically, for example to combine at macro-time separate pieces of text to build up a macro call.   The rule prohibits constructions like:
+code {CHOOSNAME  A   TO   B;}
+
+where varq{CHOOSNAME} is a macro with replacement text varq{MOVE FROM}, or constructions like:
+code {DO  A  ~A1.  B  REPEAT}
+
+where varq{~A1.} has value varq{TIMES}.   It is however, quite easy to achieve the object of these examples, namely to generate a delimiter dynamically, and the reader who is interested in doing this should refer to Section 7.4.3.
+
+<HR>head1 {4 Operation Macros and their Use in Setting up the Environment}
+head2 {4.1  Operation Macros}
+
+The macros considered so far have been concerned with making replacements of pieces of text.  In fact, strictly speaking, they should have been called substitution macros. There is a second type of macro called an operation macro.  A call of an operation macro causes a predefined system action to take place, for example the setting up of a new construction.  Operation macros are an integral part of ML/I and are not, like substitution macros, defined by the user.  They are, however, part of the name environment and are called in the same way as substitution macros.  Examples of operation macros are varq{MCSET} (which performs macro-time arithmetic), varq{MCDEF} (which defines a macro), and varq{MCGO} (which is a macro-time conditional b{go to} statement).  Examples of their calls are:
+ul {
+    -code{q{MCSET} P1 = P2 + 1 ;}
+    -code{q{MCDEF} LNG AS LENG ;}
+    -code{q{MCGO} L6 IF ~A1. = ACC ;}
+}
+
+Chapter 5 contains complete descriptions of all the operation macros. The names of all operation macros begin with varq{MC} to minimize confusion with substitution macros.  (The user is not forbidden to start his own macro names with varq{MC}, but it is probably less confusing not to.)
+
+The arguments of all operation macros are evaluated before being processed.  Thus if varq{TEMPNO} were a macro with replacement text varq{P1}, then the following would be equivalent to the previous example of varq{MCSET}:
+code {q{MCSET} TEMPNO = P2 + 1 ;}
+
+In general a call of an operation macro does not cause any value text to be generated.  No value text would be generated, for instance, in any of the examples above.  However, there are two operation macros, varq{MCSET} and varq{MCLENG}, which do cause value text to be generated.  These two macros are called system functions.   varq{MCSUB} is used for generating substrings of longer pieces of text and varq{MCLENG} is used to calculate the length of a piece of text.
+
+There  are no general restrictions on the use  of operation macros. They may be  called from within any type of text,  even from  within  arguments  to  other operation macros.
+head2 {4.2    Use  of Literal Brackets for Surrounding Operation  Macro  Arguments}
+
+The  fact that arguments of  operation macros are evaluated  before being processed has several advantages  but it also  has its  dangers, and in many  cases  the  user will wish  to inhibit this argument evaluation.    Consider as an example, the last argument  of  varq{MCDEF}, which specifies the replacement text  of the macro being  defined. The definition of  the  varq{ESUB}  macro  might  be written:
+code {
+q{MCDEF}  ESUB ...  AS &<  CMA
+  ADD  ~A1.
+  CMA~D1.>;
+}
+
+If the above literal brackets had been  omitted, ML/I would  have tried to insert the value of the  argument at the time varq{ESUB}   was defined (called definition time)  rather than when it was called, and an error would  result.    Thus it  is usual to enclose the definition of replacement text  in literal brackets,  though  if the replacement  text contains no  inserts  or macro calls,  the brackets may be omitted.   In some cases,  however,  the user may want some macro  calls  or inserts  to be  performed  at definition time,  and may intentionally omit  the  literal  brackets round all or part of his replacement  text definition.
+
+It is  now possible  to  see why literal  brackets must be defined as matched skips rather than  straight skips.    Consider the following example,  where  a piece of replacement text itself contains a call of varq{MCDEF}:
+code {
+q{MCDEF}  MAC1 AS  &<  ...
+  q{MCDEF}  MAC2  AS  &<...>;
+  COMMENT >  ;
+>  ;
+}
+
+It is vital  that the first "var{&<}" be matched with the last "var{>}", and not with the  occurrence of this symbol in a comment nor  with the occurrence in the nested  varq{MCDEF}.    The  definition of  literal brackets as a matched skip accomplishes this.
+head2 {4.3 NEC Macros}
+
+Many of the operation macros have the effect of adding to or deleting from the name environment.  These macros are called NEC (name environment changing) macros.  The name environment is set up dynamically by calls of NEC macros during text evaluation. The initial state of the name environment is implementation-defined, but it will usually contain just the operation macros. Changes in the environment affect subsequent text evaluation but have no effect on value text already generated.  Constructions may be defined as either local or global.  Global constructions apply to all subsequent text evaluation, whereas local constructions apply only to the text in which they are defined, together with any macros called from within this text (for exact details see next Section). A local definition occurring in the source text has the same effect as a global definition.
+
+To start with, most users will probably not be very interested in defining new macros in the middle of text evaluation.  In this case the entire name environment can be set up by a series of NEC macro calls at the start of the source text, and all the rest of the text can be evaluated using this name environment.  Local definitions should be used in preference to global ones where possible since the setting up of global definitions involves more work for ML/I.  (Normally global definitions are only necessary when it is desired to use one macro to set up the definition of .another.) A reader who is not interested in changing the name environment dynamically can skip the next two Sections.  He can, in fact, totally ignore global definitions and he need not worry about the difference between protected and unprotected inserts.
+head2 {4.4* Dynamic Aspects of the Environment}
+
+The value of a piece of text depends upon the state of the environment when its evaluation is started.  The purpose of this Section is to define the initial state of the environment when replacement text or inserted text is evaluated, and to explain the effect of dynamic changes in the name environment.
+
+It is convenient to divide the name environment into two parts:
+ol {
+    -The global name environment, which contains the names of global constructions.  Operation macro names are treated as global.
+    -The local name environment, which contains the names of local constructions.
+}
+
+If a substitution macro is called or if an argument or delimiter is inserted, this cannot change the local name environment of the containing text.  However, any change in the global name environment applies to the subsequent evaluation of the containing text.  In other words there is a single global name environment but each piece of text in the process of evaluation has its own particular local name environment.
+
+When a substitution macro is called, the replacement text is evaluated under the following initial environment:
+ol {
+    -the global name environment in effect when the call is made.
+    -the local name environment in effect when the call is made.
+    -the permanent variables.
+    -the arguments and delimiters of the call.
+    -a set of temporary variables.  These are allocated when the call is made.  The number allocated is given by the capacity of the macro called.
+    -no macro labels.
+}
+
+When an operation macro is called, no special environment is set up and no temporary variables are allocated.  The arguments of the operation macro are evaluated under the environment in force when the call was scanned.  The same applies to the argument of an insert.
+
+Before considering the initial environment for the evaluation of inserted text, it is instructive to consider an example that will illustrate the reasons behind the rules.  This example involves passing arguments down from one macro to another.  Assume that within the replacement text of a macro varq{XYZ} it is desired to call the varq{MOVE FROM} macro to move the second argument of varq{XYZ} into a place called varq{TEMP}.  This call of varq{MOVE FROM} would be written:
+code {MOVE FROM ~A2. TO TEMP;}
+
+This call would cause the replacement text of the varq{MOVE FROM} macro to be evaluated and during this evaluation it would be necessary to insert the first argument of varq{MOVE FROM}.  The insertion of this argument involves the performing of the insert "varq{~A2.}".  Now in this case ML/I takes varq{A2} to mean the second argument of varq{XYZ}, not the second argument of varq{MOVE FROM}.  The initial state of the environment for the evaluation of inserted text is set to make this so.  This initial environment consists of:
+ol {
+    -the current global name environment.
+    -a local name environment.  This depends on whether the insert is protected or unprotected.  See next Section.
+    -the permanent variables.
+    - and
+    -the arguments, delimiters and temporary variables that were in the environment when the call containing the text to be inserted was encountered.
+    -no macro labels.
+}
+
+The reader may have noticed that no initial environment contains any macro labels.  This is because it is not possible to use the varq{MCGO} macro to jump from one piece of text to another.  Thus each piece of text has its own macro labels, and macro labels are not carried down from one piece of text to another.
+head2 {4.5* Protected and Unprotected Inserts}
+
+The difference between protected and unprotected inserts is best illustrated by an example.  Consider a macro varq{ABC} whose replacement text starts as follows:
+code {q{MCDEF} TEMP AS LMN ; ~A1.}
+
+Assume varq{ABC} is called with varq{TEMP} as its first argument.  Then if varq{~} has been defined as a protected insert the value of varq{~A1.} is varq{TEMP}. If it has been defined as an unprotected insert the value is varq{LMN}. (varq{MCDEF} defines a local macro.  If varq{MCDEFG},which defines a global macro, had been used in place of varq{MCDEF} then the value of varq{~A1.} would always be varq{LMN}.)  Hence the purpose of a protected insert is to protect the insertion of a macro's arguments or delimiters from any changes in the local environment of the macro's replacement text.
+
+It is often useful, for instance, to switch into warning mode when entering the replacement text of a macro but still to evaluate its arguments in free mode.  In some applications the user may wish to define two insert names, one protected and the other unprotected. In most applications, it will be entirely immaterial which sort of insert is defined.
+
+To complete the definition of the previous Section, the initial local name environment when inserted text is evaluated is as follows:
+ol {
+    -If the insert is a protected insert then it is the local name environment that was in force when the call containing the inserted text was encountered.
+    -If the insert is an unprotected insert then it is the local name environment that was in force when the insert was encountered.
+}
+head2 {4.6* Ambiguous Use of Names}
+
+When defining new constructions the user should be careful to avoid certain clashes of name.  It would obviously be foolish, for instance, to choose the name varq{MCDEF} for a new construction.  ML/I has a fixed set of priority rules for dealing with multiply-defined names, and these are listed below.  However, for the reader who is not interested in these complications the following simple rule for defining new constructions is sufficient to avoid difficulty: choose the delimiters to be different from all other environmental names (i.e. the names of macros, inserts, skips and warning markers in the current environment).
+
+It is quite acceptable, of course, to choose the same representation for the secondary delimiters of different constructions.  For example, many operation, macros have semicolon as their closing delimiter.  Furthermore it is perfectly in order to have several different names all beginning with the same atom(s); for example three separate macros could have names varq{RETURN, RETURN TO} and varq{RETURN IF}.  ML/I always tries to find the longest name it can, so in this example it would only call the varq{RETURN} macro if varq{RETURN} was not followed by varq{TO} or varq{IF}.  The reader who is prepared to adopt the simple rule above can skip the rest of this Section.
+
+A name clash is considered to occur if an atom or series of atoms of the scanned text can be interpreted in more than one way. Note that some environmental names are ignored within certain contexts (see Section 3.4 for a complete list) and thus a name can sometimes be multiply-defined without a clash occurring. For example, in warning mode it is unambiguous to have a macro name the same as an insert name since each is recognised in a different context.
+
+When a name clash does occur, the following rules are applied in order until all ambiguity is removed:
+ol {
+    -Exclusive delimiters take precedence over everything else.
+    -A longer delimiter takes precedence over a shorter one (as illustrated by the above varq{RETURN} example).
+    -Secondary delimiters take precedence over environmental names.
+    -Local environmental names takes precedence over global ones.
+    The most recently defined environmental name takes precedence.
+}
+head2 {4.7 Implications of Rules for Name Clashes}
+
+Some implications of the rules in the previous Section are:
+ul {
+    -A construction may be overridden by redefining it. It is even possible to redefine a macro within its own replacement text.  If it is desired to achieve the effect of deleting a macro name PQR from the environment this can be achieved by defining varq{PQR} as a skip using the varq{MCSKIP} macro of Section 5.2.3 as follows:
+    code {q{MCSKIP} D, &<PQR> ;}
+
+    (varq{PQR} is enclosed in literal brackets to prevent it being called.)  This technique can be used for all construction names.  Note that when a construction is redefined its old use is not completely deleted (no storage is released) and it is possible under some circumstances to re-incarnate the old usage. For example the overriding use may have restricted scope or it may be deleted by one of the macros of Section 5.2.5, such as varq{MCNOSKIP}.
+
+    -It is usually acceptable to choose a construction name to be the same as the secondary delimiter of another construction.  For instance there is no harm in choosing varq{IF} as a macro name even though it is a delimiter of varq{MCGO}.  The only restriction on the use of varq{IF} would be that it could not be called within the first argument of varq{MCGO},  (This restriction only applies in free mode.  In warning mode there would be no restriction.)
+    -A technique (described in 7.4.8) can be designed to give constructions different meanings in different scopes.
+    -If it is desired to design a language where each macro call occupies one line, it is practicable to define newline as an exclusive delimiter of each macro and also as a warning marker or as a part of a composite macro name (for instance span{MComment,NL}  varq{GO TO} could be a macro name).
+    -If each of varq{GO, GO TO}, and varq{TO THE END} are macro names then:
+    code {GO TO THE END}
+
+    is interpreted as a call of varq{GO TO}, not as a call of varq{GO} and a call of varq{TO THE END}.  This is because the above rules are applied at each step in the scan.  There is no mechanism for looking ahead and thus deciding, for instance, to take a shorter delimiter at one step in order to get a longer one later.
+}
+
+<HR>head1 {5 Specification of Individual Operation Macros}
+
+This Chapter contains descriptions of the operation macros which should be present in every implementation.  In addition, each implementation may have its own particular operation macros.
+
+Arguments of operation macros are evaluated before being processed in the same way as arguments of substitution macros, though for the straightforward user the value will be the same as the written text.  Leading and trailing spaces are deleted before evaluation in all cases.
+
+Descriptions of the operation macros have been arranged in a standard format which consists of a number of subsections. These subsections in order of occurrence are described below.
+dl {
+    -Purpose.
+    -General Form.
+    -Examples.
+    :Examples may not be comprehensible until further subsections have been read.  Each example is independent of all the others and represents a typical call of the macro being defined.
+    -Restrictions.
+    :This subsection describes any restrictions on the form that the values of the arguments of the macro can take.  If this subsection is omitted there are no restrictions.  The notation i{«arg-X»} is used to represent the value of the argument corresponding to i{arg-X} in the General Form.
+    -Order of Evaluation.
+    :This subsection describes the order in which arguments are evaluated.  It is omitted if the order is sequential.  The order of evaluation is, of course, immaterial in all but the most pathological cases. Note that any change in the name environment caused by the call of a NEC macro does not come into effect until after all its arguments have been evaluated.  It is possible for an operation macro to be aborted due to an error before all its arguments have been evaluated.
+    -System Action.
+    :This subsection describes the action performed by ML/I at a call of the macro.   A reference to "the current environment" means the environment in force when the macro was called.  Apart from the system functions, all operation macros have a null value.
+    -Notes.
+    :This subsection contains nothing new, but attempts to bring out more clearly points implied by the preceding material.
+}
+
+Before describing the individual operation macros it is necessary to describe how to define delimiter structures, since all the operation macros which define new constructions have an argument which specifies the delimiter structure of the construction.
+head2 {5.1 Specification of Delimiter Structures}
+
+Delimiter structures are defined by writing a structure representation, which defines all the delimiters in the structure and the successor(s) of each.  The atoms that make up a delimiter are specified by a delimiter name, which is written in the following way:
+syntax{
+       ( WITH  )
+i{atom} [ ( WITHS ) i{atom} *? ]
+}
+
+If one of these atoms is a space it is specified by spelling out varq{SPACE}. Otherwise an atom represents itself.  The difference between varq{WITH} and varq{WITHS} is as follows.  If two atoms are linked by varq{WITHS}, this means that any number of spaces may occur between the atoms when the delimiter is used.  varq{WITH}, on the other hand, means that no intervening spaces are allowed.
+
+As an example, the delimiter names of a macro of form:
+syntax{COMPARE CHARACTERS i{argument-1} /// i{argument-2} ;}
+
+would be:
+ol {
+    -varq{COMPARE  WITHS CHARACTERS}
+    -varq{/ WITH / WITH /}
+    -varq{;}
+}
+
+If, for some reason, it was desired to restrict the number of permissible spaces between varq{COMPARE} and varq{CHARACTERS} to one, then this would, be specified by:
+code {COMPARE WITH SPACE WITH CHARACTERS}
+
+Note that at least one space must be allowed between varq{COMPARE} and varq{CHARACTERS} because otherwise they would not be recognised as separate atoms.  Thus, in the general case, a delimiter name is in error if two atoms are connected by varq{WITH} and neither atom is a punctuation character.  A second type of error that can occur if a delimiter name is varq{WITHS} followed by varq{SPACE}, which is clearly ambiguous.
+
+It is now necessary to consider how delimiter names are combined to form a structure representation.  In the simplest case, the case of a construction with fixed delimiters, this is done simply by concatenating the delimiter names in the order in which they are to occur.  Thus the complete structure representations of some of the constructions used as examples in this manual (see Section 2.11) are:
+ol {
+    -varq{~ .}
+    -var{&< >}
+    -varq{COMMENT ;}
+    -varq{DO TIMES REPEAT}
+    -varq{MOVE WITHS FROM TO ;}
+}
+head3 {5.1.1 Spaces, Keywords, and the Consequences of Evaluation}
+
+Spaces are used to separate out the atoms in a structure representation.  Apart from serving this function, spaces are ignored.  Certain atoms, called keywords, have special meaning within structure representations.  These keywords are : varq{SPACE}, varq{WITH}, varq{WITHS}, varq{OPT}, varq{OR}, varq{ALL} and any atom commencing with the letter "varq{N}" followed by a digit.  Keywords are reserved words and must not be used as delimiter atoms.  However, if it was vitally necessary for a user to have, say, varq{WITH} as a delimiter name, he could change the keyword varq{WITH} to something else by using the varq{MCALTER} macro described in Section 5.2.7.
+
+One other point about laying our structure representations is worth mentioning.  Any atom other than a space or keyword is taken as specifying an atom of a delimiter name, and in particular this applies to a newline.  This leads to a problem if a structure representation not containing a newline is too long to fit on a single line.  A solution to this problem is to define a skip, say with name varq{NONL} and closing delimiter newline, with the options set to cause the skip to be completely deleted.  Then varq{NONL} could be written immediately before any newline that it was required to ignore.  Since structure representations are written as arguments to operation macros, they are evaluated before being processed. This evaluation would cause varq{NONL} and the following newline to be deleted.  An example of this is the structure representation:
+code {
+MACRO HAVING VERY MANY DELIMITERS BUT NOT NONL span{MComment,NL}
+INVOLVING ANY NEWLINES
+}
+
+Two further consequences of the fact that structure representations are evaluated before being processed should be borne in mind.  One of these consequences is beneficial to the user and the other is a nuisance.
+
+The beneficial consequence is that much-used alternatives can be artificially generated.  Assume, for example, that a large number of macros have the form:
+syntax{i{name} ( i{argument} ) span{MComment,NL}}
+
+where i{name} varies from macro to macro.  In this case it would be useful to define a macro varq{PARENS} with replacement text:
+code {WITH (  ) WITH span{MComment,NL}}
+
+Then a macro varq{DOG} of the above form could be defined by writing: varq{DOG PARENS}.
+
+The mischievous consequence arises if an attempt is made to redefine a macro.  Assume that a macro varq{EMPLOYEE} is defined thus:
+code{q{MCDEF} EMPLOYEE AS &<J. SMITH> ;}
+
+and then subsequently an attempt is made to redefine it by writing:
+code {q{MCDEF} EMPLOYEE AS &<J. BLOGGS> ;}
+
+In this second definition the structure representation is varq{J. SMITH} since varq{EMPLOYEE} is replaced by its value.  Hence a macro varq{J} would be defined with secondary delimiters "varq{.}" and varq{SMITH}.  The end result would probably be a puzzling error message, perhaps that a delimiter of the macro varq{J} was missing.
+
+To avoid problems such as this it is imperative to enclose a name in literal brackets if it is being redefined.  The same applies if the name of one macro occurs as a delimiter of another. In fact it is not a bad rule to enclose all structure representations in literal brackets except where constructions such as varq{PARENS} or varq{NONL} are being used.  The correct way to redefine varq{EMPLOYEE} would be:
+code {q{MCDEF} &<EMPLOYEE> AS &<J. BLOGGS> ;}
+head3 {5.1.2* Introduction to More Complicated Cases}
+
+The Sections which follow describe facilities for setting up more and more elaborate delimiter structures.  The reader is recommended to read on until he knows enough for his own applications and then to skip the rest.  Readers who are only interested in fixed delimiters may give up now.
+
+In order to specify the delimiter structure of a construction it is necessary to specify the name(s) of the construction and the successor(s) of each delimiter that is not a closing delimiter. In the simple cases described above the structure representation consisted of the name of the construction and then each succeeding delimiter followed by its successor until the closing delimiter. In more complicated cases it is necessary to have two other mechanisms for specifying successors, namely option lists and nodes. Furthermore it is convenient to imagine that a special symbol big{&&alpha;} occurs at the start of each structure representation and another symbol big{&&omega;} at the end.  With this convention any successor of big{&&alpha;} is a name of the construction and any delimiter with big{&&omega;} as successor is a closing delimiter.  The paragraphs which follow contain informal introductions to the concepts of option lists and nodes. More exact details are given in the next Section.
+
+Option lists are used to specify that a delimiter has several optional alternatives as successor.  The essential form of an option list is:
+syntax{OPT i{branch_sub{1}} OR i{branch_sub{2}} OR ... OR i{branch_sub{N}} ALL}
+
+The ordering of the branches is immaterial.    An example of the use of an option list is in the following structure representation for the varq{ESUB}  macro:
+code {
+ESUB OPT TAB OR span{MComment,NL}
+ALL
+}
+
+If, in addition, it was decided to allow varq{SUBTRACT} as an alternative name to varq{ESUB} , then its structure representation would be:
+code {
+OPT ESUB OR SUBTRACT ALL OPT TAB OR span{MComment,NL}
+ALL
+}
+
+In the ordinary way the successor of the delimiter at the end of a branch is taken as the delimiter following the varq{ALL} concluding the option list.  In other words the branches may be thought of as coalescing at the delimiter following varq{ALL}.   (Thus in the example above both varq{ESUB}  and varq{SUBTRACT} have either tab or newline as alternative successors and both tab and newline have the imaginary symbol big{&&omega;} as successor and are therefore closing delimiters.) However, as will be seen, it is possible to override this coalescing effect by the use of nodes.
+
+Nodes are used for defining the successor of a delimiter to be a delimiter or option list elsewhere in the structure representation. The use of nodes in structure representations is analogous to the use of labels in programming languages.  As the reader will know, the statements in a programming language are written in sequence and the "successor" of each statement is normally taken as the statement which follows.  However, the user can specify a different successor by the use of labels.  A label is "placed" on one program statement and is then "gone to" after any program statement which requires the labelled statement as successor.  In exactly the same way, nodes are used to specify the successors of delimiters.
+
+A node is represented by a node flag followed by a positive integer.  The normal node flag is the letter "varq{N}" but this can be changed if desired using the varq{MCALTER} macro of Section 5.2.7.  It will be assumed in this manual that the node flag is "varq{N}".  A node is placed by writing its name before any delimiter name or option list.  A node can be "gone to" only from the end of a branch of an option list or at the end of a structure representation.  A "go to" is indicated simply by placing the name of the appropriate node at the desired point.   (Although the name of a node is used both to place it and to go to it, there is no ambiguity, owing to the different context in which each occurs.)  As a simple example of the use of nodes, consider the structure representation of a varq{SUM} macro which allows any number of arguments separated by plus or minus signs and terminated by a semicolon.  A typical call of
+varq{SUM} would be:
+code {SUM A + B - C + D ;}
+
+The structure representation of varq{SUM} is:
+code {SUM N1 OPT + N1 OR - N1 OR ; ALL}
+
+This is interpreted thus.  varq{SUM} is followed by either a plus sign, a minus sign or a semicolon.  Node varq{N1} is placed before the option list.  The successor of both plus and minus is defined by going to varq{N1}, and varq{N1} is associated with the alternatives plus, minus and semicolon.  The successor of semicolon, on the other hand is taken as the delimiter which follows varq{ALL}, which is big{&&omega;}.  Hence the semicolon is a closing delimiter.
+
+There are no particular restrictions on the use of nodes.  Any number of nodes may be placed within a structure representation provided, of course, that they have different numbers.  Any positive integers may be chosen to designate nodes; no particular sequence is required.  Node numbers are local to the structure representation in which they occur and hence there is no relation between the nodes of one structure representation and those of another.  Thus the same node numbers may be used in each case.  There are no restrictions on the scope of a "go to"; thus it may dive into an option list or alternatively come out of one.
+
+The node varq{N0} has a special usage, namely to denote an exclusive delimiter.  Node varq{N0} may be gone to but it may not be placed.  If the successor of a delimiter is specified by varq{N0} then this delimiter is taken as an exclusive delimiter.  Apart from varq{N0}, it is illegal to go to a node without placing it.
+head3 {5.1.3* Full Syntax of Structure Representations}
+
+Before describing the general form of a structure representation it is necessary to describe a number of syntactic sub-components. These are:
+ol {
+    -A i{nodeplace} represents the placing of a node and is specified by the node flag followed by an unsigned positive integer.
+    -A i{nodego} represents the action of going to a node and is specified by the node flag followed by an unsigned integer,  (In this case and case (1) above any redundant leading zeros are ignored.)
+    -A i{delspec} represents the specification of a delimiter or an option list and is of form:
+syntax{
+[ i{nodeplace} ? ] ( i{delimiter-name}                                  )
+                ( OPT i{branch} [ OR [ i{nodeplace} ? ] i{branch} *? ] ALL )
+}
+
+where a i{branch} is of form:
+syntax{i{delimiter-name} [ i{delspec} * ? ] [ i{nodego} ? ]}
+}
+
+(The reader may like to look ahead to the examples in the next Section at this point.)  Note that each i{branch} must begin with a i{delimiter-name}, called the branch name.    The branch names are the possible alternative successors of the delimiter preceding the option list, and must all be different.  Thus no sequence of atoms must match more than one branch name, and the following option list is therefore incorrect:
+code {OPT X WITH SPACE WITH Y ... OR X WITHS Y ... ALL}
+
+since varq{X Y} could be the name of either branch.
+
+As was seen from the preceding example of the varq{SUM} macro, nodeplaces immediately preceding an option list associate the node with all the options of the list.  The syntax forbids a i{nodeplace} immediately after varq{OPT} and a i{nodeplace} immediately following varq{OR} has a special meaning in that it associates the node not only with the delimiter name that follows it but also with the names of all subsequent branches of the option list.  As an example, assume that the varq{SUM} macro was extended to allow the user the option of assigning the answer by writing, for example:
+code {SUM X = Y + Z;}
+
+to calculate varq{Y + Z} and assign the answer to varq{X}, or
+code {SUM Y + Z ;}
+
+to calculate varq{Y + Z} and leave the answer in an accumulator.
+
+Here varq{SUM} has an optional first argument delimited by an equals sign. Its structure representation could be written:
+code {SUM OPT = N1 OPT N1 + N1 OR - N1 OR ; ALL}
+
+In this case varq{N1}, which is placed after the first varq{OR}, is associated with the alternatives plus, minus and semicolon.
+
+Now that the sub-components have been described it is possible to give the general form of a structure representation.   This is:
+syntax{[ i{delspec} * ] [ i{nodego} ? ]}
+
+One last point should be made about the writing of structure representations.  This concerns minimizing the amount of storage that is needed to store a delimiter structure.  The storage used is a function of the number of delimiter names in the structure. Thus it is advisable to try to link a structure together in such a way that it contains the minimum number of delimiters.  As an example of redundancy, consider the following structure representation:
+code {BUMP OPT TIMES ; OR ; ALL}
+
+This represents a construction of form:
+code {BUMP [ i{argument} TIMES ?  ]  i{argument}  ;}
+
+Note that the semicolon is repeated within the structure representation of varq{BUMP}.    However, this repetition can be avoided by writing the structure representation in the following improved way:
+code {BUMP OPT TIMES N1 OR N1 ;  ALL}
+head3 {5.1.4* Examples of Complex Structure Representation}
+
+This Section contains the general forms of some possible constructions together with the structure representation of each.
+dl {
+    -Example 1
+    :dl {
+        -General Form.
+        : Either
+        syntax{BUY i{arg-A} $ i{arg-B} . i{arg-C} ;}
+
+        or
+        syntax{BUY i{arg-A} POUNDS i{arg-B} S i{arg-C} D i{arg-D} ;}
+
+        -Structure Representation.
+        :varq{BUY OPT $ . OR POUNDS S D ALL ;}
+
+
+        In the second form, if it is desired to allow the S and D fields optionally to be omitted, then the structure representation could be written:
+
+
+        varq{BUY OPT $ . ; OR POUNDS OPT S N1 OR N1 D ; OR ; ALL}
+
+
+        Here varq{N1} is associated with the possibilities varq{D} and semicolon. In this form the semicolon is mentioned three times.  The structure representation is therefore improved by writing it in the following form, where semicolon only occurs once:
+
+
+        varq{BUY OPT $ . N2 OR POUNDS OPT S N1 OR N1 D N2 OR N2 ; ALL}
+    }
+
+    -Example 2
+    :dl {
+        -General Form.
+        :syntax{[ / i{argument} * ? ] END}
+        -Structure representation.
+        :varq{N1 OPT / N1 OR END ALL}
+
+
+        This macro has two possible names:  "varq{/}" or varq{END}.
+    }
+
+    -Example 3
+    : dl {
+        -General Form.
+        :
+syntax{
+( LOAD&_&_&_)
+( LOAD Q&_)   i{arg-A}, i{arg-B}  span{MComment,NL}
+( STORE&_&_)
+}
+        where the newline is an exclusive delimiter.
+
+        -Structure Representation.
+        :
+var{OPT LOAD OR LOAD WITHS Q OR STORE ALL  ,  span{MComment,NL}}
+
+varq{N0}
+    }
+}
+head3 {5.1.5 Possible Errors in Structure Representations}
+
+Great care must be taken in writing structure representations as errors can have very unfortunate results.  In complex cases it may be useful to use a diagram.
+
+Special points to be watched in writing structure representations are the use of newline, the possible differences between the structure representation as written and its evaluated form, and the use of keywords.  Remember that keywords cannot be used as delimiter names.
+
+If ML/I does reject a structure representation as illegal (giving the message of Section 6.3.6), then the following are some of the possible causes:
+ul {
+    -Illegal syntax, for example : unmatched varq{OPT}, node after varq{OPT}, two nodes in succession, branch without a name, placing of node zero, names such as varq{N1A}.
+    -Keyword used as delimiter.
+    -Undefined or multiply-defined node.
+    -Two branches with the same name.
+    -Misuse of varq{WITH} or varq{WITHS} e.g. varq{GO WITH TO, X WITHS N1}.
+    -Structure with no closing delimiter.
+    -Unconnected structure.  For example the delimiter varq{D} is not connected to the main structure in the following case.
+    code {NOGOOD N1  OPT A N1 OR B N1  ALL D}
+}
+head2 {5.2 The NEC Macros}
+
+The operation macros which change the name environment are listed in this Section.
+head3 {5.2.1 q{MCWARN}}
+dl {
+    -Purpose.
+    :Definition of a local warning marker.
+
+    -General Form.
+    :syntax{q{MCWARN} i{arg-A} ;}
+
+    -Examples.
+    : ul {
+        -var{q{MCWARN} &&sect; ;}
+        -varq{MCWARN CALL WITHS THIS WITHS MACRO ;}
+    }
+
+    -Restrictions.
+    :i{«arg-A»} must be a structure representation consisting simply of a single delimiter name.
+
+    -System Action.
+    :i{«arg-A»} is added to the current environment as a local warning marker and the current environment is placed in warning mode.
+}
+head3 {5.2.2 q{MCINS}}
+dl {
+    -Purpose.
+    :Definition of a local insert.
+
+    -General Form.
+    :syntax{q{MCINS} [ i{arg-A}, ? ]  i{arg-B} ;}
+
+    -Examples.
+    : ul {
+        -varq{MCINS * . ;}
+        -varq{MCINS U, INSERT HERE ;}
+    }
+
+    -Restrictions.
+    :i{«arg-A»}, if it exists, must consist of the letter "varq{P}" or the letter "varq{U}".  Redundant spaces are allowed.  i{«arg-B»} must be a structure representation of form:
+    syntax{i{delimiter-name}   i{delimiter-name}}
+
+    -System Action.
+    :A new local insert definition is added to the current environment  The delimiter structure of the new insert is represented by i{«arg-B»} and the option is defined as "protected" unless i{«arg-A»} exists and consists of the letter "varq{U}". In this latter case it is defined as "unprotected".
+
+    -Notes.
+    :Unprotected inserts are only needed for sophisticated applications of ML/I and users with simple applications can safely omit i{arg-A}.
+}
+head3 {5.2.3 q{MCSKIP}}
+dl {
+    -Purpose.
+    :Definition of a local skip.
+
+    -General Form.
+    :syntax{q{MCSKIP} [ i{arg-A}  ,  ? ] i{arg-B} ;}
+
+    -Examples.
+    : ul {
+        -varq{MCSKIP MT, ( ) ;}
+
+        This would define "varq{(}" and "varq{)}" as literal brackets.
+        -var{q{MCSKIP} N WITH. WITH B WITH . &<;>;}
+
+        This would delete comments that commenced with varq{N.B.} and ended with a semicolon.  Note that the semicolon is enclosed in literal brackets to prevent it being taken as a delimiter of varq{MCSKIP}.
+        -varq{MCSKIP DT,  ' ' ;}
+        -var{q{MCSKIP} NONL span{MComment,NL}}
+        -varq{MCSKIP T, NOPUNCT N1 OPT, N1 OR. N1 OR END ALL}
+
+        This could cause all commas and periods between varq{NOPUNCT} and varq{END} to be deleted.
+        -In order to delete comments in PDP7 Assembly Language the following skips might be used:
+code {
+q{MCSKIP} D, OPT / WITH TAB OR / WITH span{MComment,NL}
+ALL;
+q{MCSKIP} / OPT TAB OR span{MComment,NL}
+ALL;
+}
+
+        The two skips are necessary since slash has two separate uses.  The first skip specifies that any occurrence of a slash immediately followed by a tab or newline is to be copied to the output text.  This is to take care of the case where slash is used to set the location counter rather than to indicate a comment.  The second skip deletes comments.  If it was required to delete comments but to leave the closing newline if a comment ended with a newline, then the second skip should be written:
+code {
+q{MCSKIP} / OPT TAB OR span{MComment,NL}
+N0 ALL;
+}
+    }
+
+    -Restrictions.
+    :i{«arg-A»}, if it exists, must have form:
+syntax{
+  ( M )
+[ ( D )  *? ]
+  ( T )
+}
+
+Redundant spaces are allowed. i{«arg-B»} must be a structure representation.
+    -System Action.
+    :A new local skip definition is added to the current environment.  The delimiter structure of the new skip is represented by i{«arg-B»}, and the matched option, the text option and the delimiter option are set if i{«arg-A»} contains the letter varq{M, T} or varq{D}, respectively.  If i{arg-A} is omitted none of the options is set.
+
+    -Notes.
+    : ul {
+        -The letters in i{«arg-A»} may be in any order.
+        -If i{arg-A} is omitted and i{arg-B} contains a comma, then this comma should be enclosed in literal brackets to prevent it being taken as a delimiter of varq{MCSKIP}.
+    }
+}
+head3 {5.2.4 q{MCDEF}}
+dl {
+    -Purpose.
+    :Definition of a local macro.
+
+    -General Form.
+    :
+syntax{
+                                ( AS   )
+    q{MCDEF} [i{arg-A}  VARS ?] i{arg-B} ( SSAS ) i{arg-C}  ;
+}
+    -Examples.
+    : ul {
+        -varq{MCDEF ARRSIZE AS 6 ;}
+        -a definition of the varq{ESUB}  macro used in examples:
+code {
+q{MCDEF} ESUB span{MComment,NL}
+AS &<  CMA
+      ADD ~A1.
+      CMA
+   >;
+}
+
+        -varq{MCDEF 6 VARS CALCULATE AS ... ;}
+        -var{q{MCDEF} (OPT + OR - OR * ALL) AS &<~D1.~A1.~A2.>;}
+
+        This macro converts fully parenthesized algebraic notation to Polish Prefix notation. Thus, for example, it would convert varq{((PI*26-LENGTH)} to  varq{- * PI 26 LENGTH}.
+        -var{q{MCDEF} PARENS AS WITH (  ) WITH span{MComment,NL}
+
+        ;}
+
+        would define the varq{PARENS} macro used in Section 5.1.1.
+        -var{q{MCDEF} NOTE ; SSAS &<[~WA1.]>;}
+
+        is the definition of the straight-scan macro varq{NOTE} used as an example in Section 2.10. "varq{SSAS}" stands for "straight-scan varq{AS}".
+    }
+    -Restrictions.
+    :i{«arg-A»}, if it exists, must be a macro expression and i{«arg-D»} must be a structure representation.
+    -Order of Evaluation.
+    :i{arg-A},   i{arg-C},   i{arg-B}.
+    -System Action.
+    :A new local macro definition is added to the current environment.   The delimiter structure of this new macro is represented by i{«arg-B»}, the replacement text is specified by i{«arg-C»} and the capacity is the greater of the result of i{«arg-A»} and three.   The capacity is three if i{«arg-A»} is omitted.   The new macro is set up as a normal-scan if varq{MCDEF} is called with delimiter varq{AS} and as a straight-scan macro if the delimiter varq{SSAS} is used.
+
+    -Notes.
+    : ul {
+        -The replacement text is normally enclosed in literal brackets to delay evaluation until macro call time.
+        Care should be taken not to forget the semicolon after i{arg-C}.
+        -If it is desired that the replacement text be treated as a literal when the macro is called as well as when it is defined, then it is necessary to enclose the replacement text in double literal brackets (see Section 7.3.1).
+    }
+}
+head3 {5.2.5 q{MCNOWARN, MCNOINS, MCNOSKIP and MCNODEF}}
+dl {
+    -Purpose.
+    :Deletion of local constituents of the current environment.
+
+    -General Forms.
+    : ul {
+        -varq{MCNOWARN}
+        -varq{MCNOINS}
+        -varq{MCNOSKIP}
+        -varq{MCNODEF}
+    }
+
+    -System Actions.
+    :These macros respectively delete all local warning markers, all local insert definitions, all local skip definitions and all local macro definitions from the current environment. In addition, varq{MCNOWARN} causes the current environment to be placed in free mode unless there are any global warning markers.
+
+    -Notes.
+    : ul {
+        -No delimiting semicolon is used in a call of these macros.
+        -In current implementations no storage is released if a constituent of the environment is deleted by one of these macros. See Section 7.3.4 for a method of deleting individual constructions from the environment.
+        -If varq{MCNOWARN} is to be meaningful it must be preceded by a warning marker.
+        -varq{MCNODEF} does not cause the operation macros to be deleted from the environment since these latter are global.
+    }
+}
+head3 {5.2.6 q{MCWARNG,  MCINSG,  MCSKIPG and MCDEFG}}
+dl {
+    -Purpose.
+    :Global equivalents of varq{MCWARN, MCINS, MCSKIP}  and varq{MCDEF}.
+
+    -General Forms.
+    :Similar to those of the corresponding  local  macros.
+
+    -Examples.
+    : ul {
+        -varq{MCWARNG MACRO ;}
+        -varq{MCINSG /.;}
+        -varq{MCSKIPG DT, TEXT::;}
+        -var{q{MCDEFG} ~A1. WITH(,) AS &<...>;}
+    }
+
+    -Restrictions.
+    :The restrictions on the forms of arguments are the same as for the corresponding  local macros.
+
+    -System Actions.
+    :As for the corresponding local macros  except that the newly-defined constituents are global rather than local.
+
+    -Notes.
+    : ul {
+        -If a global NEC macro is called in the source text, the effect is the same as if the corresponding  local macro had been called (except for certain differences if the name is multiply-defined).  Global constructions are not, however, deleted by the macros varq{MCNOWARN} etc. described in Section 5.2.5.   For reasons of efficiency the user is recommended to use local macros where possible.
+        -If a call of varq{MCWARNG} occurs, all subsequent text processing will be in warning mode since  it is impossible to delete a global warning marker.
+    }
+}
+head3 {5.2.7 q{MCALTER}}
+dl {
+    -Purpose.
+    :Alteration of the secondary  delimiters  of operation macros or of the keywords used in structure representations.
+
+    -General Form.
+    :syntax{q{MCALTER}  i{arg-A}  TO  i{arg-B} ;}
+
+    -Examples.
+    : ul {
+        -After these two calls:
+code {
+q{MCALTER} ; TO span{MComment,NL}
+;
+q{MCALTER}  AS  TO  :  span{MComment,NL}
+}
+
+        the first example of Section 5.2.4  would be written:
+code{q{MCDEF}  ARRSIZE: 6  span{MComment,NL}}
+
+        -Here varq{WITH} is changed  to varq{+} and then back to varq{WITH} again in  order to define a macro varq{JOIN(} with delimiter varq{WITH}:
+code {
+q{MCALTER}  WITH  TO +  ;
+q{MCDEF}  JOIN +  (WITH)  AS  ... ;
+q{MCALTER}  +  TO  WITH  ;
+}
+        -varq{MCALTER  N  TO  9 ;}
+        -varq{MCALTER  IF  TO  SPACE ;}
+    }
+    -Restrictions.
+    :i{«arg-A»} and i{«arg-B»} must be single-atom delimiter names.   The delimiter name specified by i{«arg-A»} must be either a secondary delimiter of one or more operation macros  or one of the keywords used in structure representations.   i{«arg-B»} must not be longer than the system name of any delimiter or keyword matched by  i{«arg-A»}.   If i{«arg-A»} is the node flag (i.e. the letter "varq{N}" or whatever has replaced it) then i{«arg-B»} must be a letter or a digit.
+
+    -Order of Evaluation.
+    :var{i{arg-B},  i{arg-A}}
+
+    -System Action.
+    :i{«arg-B»} is substituted in place of i{«arg-A»} wherever i{«arg-A»} occurs as a secondary delimiter of an operation macro or as  a keyword.
+
+    -Notes.
+    : ul {
+        -varq{MCALTER} cannot be used to change the names of operation macros.
+        -It is very dangerous to change a keyword or delimiter to become the same as another keyword, for instance:
+code{q{MCALTER}  UNLESS  TO  IF ;}
+
+        The effect of such an alteration on subsequent processing is undefined, since it depends upon the order in which delimiters are scanned.
+        -In the unlikely event of a call of varq{MCALTER} specifying several replacements some of which are valid, and some of which are invalid because of the length of i{«arg-B»}, then the number of valid replacements that are performed before the call is aborted is undefined.
+        -In the varq{MCGO} macro (and in any other macro where the action taken depends upon the form of the delimiters), the delimiters are examined immediately the macro is called and no call of varq{MCALTER} within an argument can affect the action of the containing macro.
+        -Since the operation macros are global, the effect of varq{MCALTER} is also global.
+        -It has been assumed in examples throughout this manual (apart from this Section) that no calls of varq{MCALTER} have occurred.
+        -Since varq{MCALTER} has a global effect, it is not recommended to use it locally to a piece of replacement text.   If it is used locally, varq{MCALTER} must be called again before leaving the replacement text in order to cancel the changes that have been made.
+        -The keyword varq{SPACE} is used if a space is to be specified as i{«arg-A»} or i{«arg-D»}.
+    }
+}
+head2 {5.3 System Functions}
+
+The operation macros which return values are listed in this Section.  Note that these macros do not have a semicolon as the closing delimiter.
+head3 {5.3.1 q{MCLENG}}
+dl {
+    -Purpose.
+    :Function to find the length of a character string.
+
+    -General Form.
+    :syntax{q{MCLENG} ( i{arg-A} )}
+
+    The left parenthesis is part of the macro name. It may optionally be preceded by spaces.
+
+    -Examples.
+    : ul {
+        -varq{MCLENG  (~A1.)}
+        -varq{MCLENG(~A1.~D3.PIG)}
+    }
+
+    -System Action.
+    :The value of this function is the number of characters in i{«arg-A»}.   This number is represented as a character string in the way described for numeric inserts in Section 2.6.7.
+}
+head3 {5.3.2 q{MCSUB}}
+dl {
+    -Purpose.
+    :Function  to  access  a substring.
+
+    -General Form.
+    :syntax{q{MCSUB} ( i{arg-A}, i{arg-B}, i{arg-C} )}
+
+    The left  parenthesis is part of  the  macro name. It may optionally be preceded  by spaces.
+
+    -Examples.
+    : ul {
+        -varq{MCSUB  (ABC/XYZ,  3,  6)}
+
+        This function  has  value varq{C/XY}.
+        -varq{MCSUB  (ARGUMENT, -2,  0)}
+
+        This function  has  value varq{ENT}, since non-positive results  of i{«arg-B»} and i{«arg-C»} specify offsets from  the  end of i{«arg-A»}.
+        -varq{MCSUB  (~D2.,  1,  1)}
+
+        The  value  of this  function  is the first character  of the inserted delimiter.
+        -varq{MCSUB  (~A3. Y~D3.,  1,  P3 - T6 + 7)}
+    }
+
+    -Order of Evaluation.
+    :i{arg-A},  i{arg-B},  i{arg-C}.  However,  i{arg-C} is not evaluated if i{VB}  (see below)  is greater than i{L}  (see below) or  is  less than one.
+
+    -System Action.
+    :Let i{L} be the number of characters  in  i{«arg-A»}, let i{RB} be the result of i{«arg-B»}, and let  i{VB} be derived from these values by the following rule:
+syntax{
+       ( i{RB}   if i{RB} >  0.
+i{VB}  =  (
+       ( i{L} + i{RB} otherwise.
+}
+
+    Let i{VC} be derived from the  result  of  i{«arg-C»} by a similar rule.   The value of  a call of varq{MCSUB} depends upon whether  i{VB} and  i{VC}  describe a valid substring of i{«arg-A»}.   This occurs if:
+syntax{1 &<=  VB &<= VC &<= L}
+
+If this relation does not hold the value of varq{MCSUB} is null. If the relation holds the value of varq{MCSUB} is the substring of i{«arg-A»} from character position varq{VB} up to and including character position i{VC}, the first character of i{«arg-A»} being taken as character position one.
+
+    -Notes.
+    : ul {
+        -In the case where the relation holds, the value of varq{MCSUB} consists of i{VC} - i{VB} + 1 characters.
+        -The value of varq{MCSUB} is not itself evaluated. Thus the value of the second example above would be varq{ENT} even if varq{ENT} was a macro.
+    }
+}
+head2 {5.4 Further Operation Macros}
+
+The remaining operation macros, i.e. those not falling into the previous categories, are described below.
+head3 {5.4.1 q{MCSET}}
+dl {
+    -Purpose.
+    :Macro-time assignment statement.
+
+    -General Form.
+    :syntax{q{MCSET}  i{arg-A} =  i{arg-B} ;}
+
+    -Examples.
+    : ul {
+        -varq{MCSET  P10 = 3 ;}
+        -varq{MCSET  T6  = -4 ;}
+        -varq{MCSET TT3  =  TP4 - 109 + 25/P1 ;}
+        -varq{MCSET T~A1.= ~A1. + 17 ;}
+
+        where the value of the inserted argument is a positive integer.
+    }
+
+    -Restrictions.
+    :i{«arg-A»} must be the name of a macro variable  in the current environment.   (i{«arg-A»} may contain redundant spaces at the beginning or the end.) i{«arg-B»} must be a macro expression.
+
+    -System Action.
+    :The result of i{«arg-B»} is assigned to the macro variable designated by i{«arg-A»}.
+}
+head3 {5.4.2 q{MCNOTE}}
+dl {
+    -Purpose.
+    :Generation of user's own error and debugging messages.
+    -General Form.
+    :syntax{q{MCNOTE}  i{arg-A} ;}
+    -Examples.
+    : ul {
+        -varq{MCNOTE ~A3. IS ILLEGAL ARGUMENT  ;}
+        -var{q{MCNOTE} OCCURRENCE NUMBER ~P1. OF  &<CONT>;}
+    }
+    -System Action.
+    :i{«arg-A»} is printed on the debugging file  (see Chapter 6) as if it were a system message. Three newlines are inserted in front of it and it is followed by a printout of the context of the call of varq{MCNOTE}.
+    -Notes.
+    : ul {
+        -If the second example above occurred in line 3 of a  macro varq{CONT}, then the printout might be:
+code {
+OCCURRENCE NUMBER 33 OF CONT
+DETECTED IN
+LINE 3 OF MACRO CONT WITH NO ARGUMENTS
+CALLED FROM
+LINE 267 OF SOURCE TEXT
+}
+        -Notes (4) and (6) of Section  6.2 do not apply to the printing of i{«arg-A»}.
+    }
+}
+head3 {5.4.3 q{MCGO}}
+dl {
+    -Purpose.
+    :Macro-time b{go to} statement or conditional b{go to} statement.
+
+    -General Forms.
+    :
+    syntax{q{MCGO}  i{arg-A} ;}
+
+    or
+syntax{
+q{MCGO}  i{arg-A}  ( IF     ) i{arg-B}  (= )  i{arg-C}  ;
+             ( UNLESS )        (BC)
+                               (EN)
+                               (GE)
+                               (GR)
+}
+
+    The meanings of the respective mnemonic second delimiters are: Belongs to Class,  Equals Numerically, Greater than or Equals and GReater than.
+
+    -Examples.
+    : ul {
+        -varq{MCGO L1;}
+        -varq{MCGO LT1;}
+        -varq{MCGO L6 IF ~D1. = +;}
+        -varq{MCGO L0 UNLESS P3 - T5  GE - 6;}
+        -varq{MCGO L T3 - P7 + 4 UNLESS ~A6. BC N ;}
+
+        This tests whether argument six is a number (Belongs to the Class of Numbers).
+    }
+
+    -Restrictions.
+    :i{«arg-A»} must consist of the letter "varq{L}"  (optionally preceded by redundant spaces) followed by a macro expression.   The result of this macro expression must never be negative and, furthermore, it must not be zero if varq{MCGO} is called from the source text. If the second delimiter is varq{BC} then i{«arg-C»}, which is the name of a class, must consist of one of the following letters:
+    ul {
+        -varq{I}  (for identifier)
+        -varq{L}  (for letter)
+        -varq{N}  (for number)
+    }
+
+    together with any desired number of spaces.   If the second delimiter is varq{EN}, varq{GE} or varq{GR} then i{«arg-B»} and i{«arg-C»} must both be macro expressions.
+
+    -Order of Evaluation.
+    :i{arg-B},  i{arg-C},   i{arg-A}.
+
+    In Form  (b),  i{arg-A} is evaluated only if the condition holds.
+
+    -System Action for Form (2).
+    :i{«arg-B»} and i{«arg-C»} are compared to yield a true or false value.   If the second delimiter is varq{EN}, varq{GE} or varq{GR}, then numerical comparison is performed; otherwise character comparison is performed. The method of comparison depends on the second delimiter in the following way:
+    dl {
+        -varq{=}
+        :A true value results only if i{«arg-B»} and i{«arg-C»} are identical strings of characters.
+        -varq{BC}
+        :If i{«arg-C»} is dl {
+            -varq{I}
+            :a true value results only if i{«arg-B»} is of forms syntax{[ i{letter} *]} or syntax{[ i{digit} *]}.
+            -varq{L}
+            :a true value results only if i{«arg-B»} is of form syntax{[ i{letter} *]}
+            -varq{N}
+            :a true value results only if i{«arg-B»} is of form:  syntax{[ + or - *?] [ i{digit} *]}
+            -varq{EN, GE, GR}
+            :In these cases a true value results only if the result of i{«arg-B»} is, respectively, numerically equal to, greater than or equal to, or greater than the result of i{«arg-C»}.
+        }
+    }
+
+    If the comparison yields a false value and the second delimiter is varq{IF} or if the comparison yields a true value and the second delimiter is varq{UNLESS}, then no further action takes place.   Otherwise the system action for Form (1) is now performed.
+
+    -System Action for Form (1).
+    :Let i{N} be the result of the macro expression in i{«arg-A»}.   If i{N} is positive, then the point of scan is changed to the point associated with macro label i{N}.   (See Section 5.4.3.1. for a fuller description.)   If i{N} is zero, then processing of the current piece of text is abandoned, and evaluation proceeds as if the end of the current piece of text had been reached.   Thus when i{N} is zero a varq{MCGO} serves a similar  function  to the RETURN statement  found in many high-level  languages.   This &&lsquo;RETURN&&rsquo; facility may be used within inserted text or  replacement  text but not within the  source text.
+
+    -Notes.
+    : ul {
+        -Leading and trailing spaces are removed before i{arg-B} and i{arg-C} are evaluated.   If it is required that these spaces take part in the comparison,  they should  be enclosed  in literal brackets.
+        -If  it  is desired to achieve the effect of a backward b{go to} in the source text then the required loop must be defined as  the replacement text of a macro call.    See Section  7.4.1.
+        -Sections 7.3.3 and 7.3.5 contain  examples of the practical use of varq{MCGO}.
+        -The user should be very  careful to differentiate between the  two relational operators "varq{=}" and varq{EN}. The relation "varq{P1 EN P2}" is true if the first  two permanent variables have the same value  whereas "varq{P1 = P2}"  is, of course, never true. Note that "varq{~P1. = ~P2.}" is equivalent to "varq{P1 EN P2}".
+    }
+}
+head4 {5.4.3.1* Exact Description of Go To}
+
+The following  is  a more  exact description of the action of ML/I in performing a b{go to} when i{N} is positive.
+
+If label i{N}, which is called the designated label, is present in the current environment then the action of ML/I is simply to change the point of  scan to the point associated with the designated label.   Otherwise a forward  search for the designated label is performed, starting  at  the current point  of scan.   If a macro call or skip is encountered  during  this search, the search is suspended until the end of the macro call or skip is found.   Each time an insert is encountered outside  a call or skip, the  argument is evaluated and the  search ends when an insert which  "places" label i{N} is found (or,  in the error case, at the end of the current piece of text).   No value text is generated during a search and no macro calls are performed (except conceivably during the evaluation of the argument of an insert).  At the end of the search the action of ML/I is concluded by setting the point of scan as the point immediately after the designated label.
+
+The only way the current environment can be changed by a call of varq{MCGO} is that any labels encountered in the forward search (including the designated one) are added to the current environment provided that the rules of Section 2.6.7. are satisfied. If an error is detected during a forward search then the appropriate error message is printed in the normal way.
+head3 {5.4.4 q{MCPVAR}}
+dl {
+    -Purpose.
+    :Allocation of extra permanent variables.
+
+    -General Form.
+    :syntax{q{MCPVAR} i{arg-A} ;}
+
+    -Example.
+    :varq{MCPVAR 100 ;}
+
+    -Restrictions.
+    :i{«arg-A»} must be a macro expression.
+
+    -System Action.
+    :Let i{N} be the result of i{«arg-A»}.    If i{N} is greater than the current number of permanent variables then the number of permanent variables is increased to i{N}; otherwise no action is taken.  The values of the new permanent variables are undefined but the values of the previously allocated ones remain unchanged.
+}
+<HR>head1 {6 Error Messages}
+
+ML/I detects all errors and prints a message at every occurrence.   An error message consists of a statement describing the particular error that has been detected with a print-out of the current context.   This print-out enumerates all the macro calls and insertions of arguments or delimiters that are currently being processed, together with a line number to indicate the state of the scan in each case.   Error messages are printed on an implementation-defined medium called the debugging file.   This is normally a printer or on-line typewriter.
+head2 {6.1 Example of an Error Message}
+
+An example of an error message is the following.   Assume the user has written:
+code {q{MCGO} L1 IF ~D6. = span{MComment,TAB} ;}
+
+within a macro which did not have six delimiters.   Then the following message would be generated:
+
+code {
+ERROR(S)
+D6 IS ILLEGAL MACRO ELEMENT
+DETECTED IN
+LINE 1 OF ARGUMENT 2 OF MACRO q{MCGO} EVALUATED IN
+MACRO q{MCGO} WITH ARGUMENTS
+-  L1
+-  ~D6.
+-  (TAB)
+CALLED FROM
+LINE ... OF SOURCE TEXT
+}
+head2 {6.2 Notes on Context Print-outs}
+
+The printout of the context should be largely self-explanatory, but the following points should be noted.
+ol {
+    -The line number is one greater than the number of newlines so far encountered in the piece of text to which it refers.   Line numbers refer to scanned text, not to value text.
+    -If a macro call or insert straddles more than one line of text, then the line numbers of both the beginning and the end of the call or insert are printed  (e.g. varq{CALLED FROM LINES 6 TO 21 OF SOURCE TEXT}).
+    -When the arguments of a call are enumerated, the text of the arguments rather than their values is printed.
+    -If a piece of text in an error message consists of a single newline, a single space, a single tab or is null, then, for reasons of readability, it is replaced by varq{(NL), (SPACE), (TAB)} or varq{(NULL)}, respectively.   (This does not apply to text consisting of more than one character, even if the characters are all tabs, spaces or newlines.)
+    -Any multi-atom delimiter occurring in an error message is printed in full.   A space is printed between two adjacent atoms if spaces are permitted between the atoms (i.e. if varq{WITHS} has been used rather than varq{WITH} in their definition). Note (4) above applies to each atom.   As an example, a message involving the multi-atom macro name "varq{MCSUB(}" would read:
+        varq{MACRO MCSUB ( CALLED FROM ...}
+    -There is an implementation-defined number q{2}i{N} which is the maximum length of a piece of text that can be inserted in an error message.   If a piece of text is too long, the first i{N}-4 characters and the last i{N}-4 characters are printed, separated by three dashes and some spaces.
+    -If the text of an error message is about to overflow a line,  then a newline is artificially inserted.
+}
+head2 {6.3 Complete List of Messages.}
+
+This Section contains a complete list of all the error messages produced by ML/I.
+head3 {6.3.1 Illegal Macro Element}
+dl {
+    -Message.
+    :var{i{flag} i{number}  IS ILLEGAL MACRO ELEMENT}
+    -Description.
+    :The i{number}, which is the value of the subscript or macro expression associated with the i{flag}, is either too large or too small.   Alternatively, macro elements of the type designated by the i{flag} do not exist in the current context (e.g. there are no arguments or temporary variables in the source text).
+    -System Action.
+    :The current operation macro or insert is aborted.
+}
+head3 {6.3.2 Arithmetic Overflow}
+dl {
+    -Message.
+    :varq{ARITHMETIC OVERFLOW}
+    -Description.
+    :Overflow has occurred during the evaluation of a macro expression or subscript.   This message occurs when an attempt is made to divide by zero.   It may also occur under other circumstances but these are implementation-defined.
+    -System Action.
+    :The current operation macro or insert is aborted.
+}
+head3 {6.3.3 Illegal Input Character}
+dl {
+    -Message.
+    :varq{ILLEGAL INPUT CHARACTER}
+    -Description.
+    :A character of the source text is not in the character set of the implementation.
+    -System Action.
+    :The illegal character is replaced by a fixed implementation-defined character called the error character.   A typical error character is the question mark.
+}
+head3 {6.3.4 Illegal Macro Name}
+dl {
+    -Message.
+    :var{ILLEGAL MACRO NAME AFTER WARNING, VIZ 'i{atom}'}
+    -Description.
+    :A warning marker is followed, possibly with intervening spaces,  by the given i{atom} which is not a macro name (nor the start of a multi-atom macro name).   If this error occurs within an argument the above message is printed both when the argument is originally scanned and also each time it is inserted.
+    -System Action.
+    :The warning marker is treated as if it had not been recognised as an environmental name, and the atom which follows is treated as if no warning marker had occurred.   Thus, for example, a skip name following a warning marker will be treated as such.
+}
+head3 {6.3.5 Unmatched Construction}
+dl {
+    -Message.
+    :var{DELIMITER i{name} [OR i{name} *?] OF i{construction} i{name} IN LINE i{number} NOT FOUND}
+    -Description.
+    :The given i{construction} which starts in the given line i{number} of the current piece of text is not complete.   Note that the line number is relative to the current piece of text. When the error was detected the scan was searching for the given delimiter (or for one of the given alternative delimiters).   This error is detected only when the scan reaches the end of the source text or the end of a piece of inserted text or replacement text.
+    -Possible Causes.
+    :A mismatch of the delimiters of a construction nested within the given one can cause this error since delimiter matching is liable to get "out of phase" as a result.   Alternatively, an incorrect specification of a delimiter structure can cause delimiters to be matched in a way not intended by the user and, again, the error may be in a nested construction rather than in the given one.
+    -System Action.
+    :In the call and insert cases, the effect is as if the text from the macro or insert name to the current point of scan was deleted.   In the skip case, text skipped over is treated in the normal way and the skip is artificially terminated.
+}
+head3 {6.3.6 Illegal Syntax of Argument Value}
+dl {
+    -Message.
+    :var{ARGUMENT i{number} HAS ILLEGAL VALUE, VIZ  'i{value}'}
+    -Description.
+    :The given i{value} of an argument to an operation macro or insert has not the required syntax. For operation macro arguments see appropriate "Restrictions" subsection of Sections 5.2, 5.3 or 5.4, or if the argument is (supposed to be) a structure representation then see Section 5.1.5.   For arguments to inserts see Section 2.6.7.
+    -System Action.
+    :The current operation macro or insert is aborted.
+}
+head3 {6.3.7 Redefined Label}
+dl {
+    -Message.
+    :var{LABEL i{number}  IS MULTIPLY-DEFINED}
+    -Description.
+    :An attempt has been made to re-define a label that has already been defined within the current text.
+    -System Action.
+    :The new definition is ignored.
+}
+head3 {6.3.8 Undefined Label}
+dl {
+    -Message.
+    :var{LABEL i{number} REFERENCED IN LINE i{number} NOT FOUND}
+    -Description.
+    :A call of varq{MCGO} references an undefined label.  This error is detected when the scan reaches the end of a piece of text (since it performs a search for the missing label).   If any constructions are unmatched, the message(s) of Section 6.3.5 are printed with this message.
+    -Possible Causes.
+    :An attempted backward b{go to} in the source text or an attempted b{go to} from one piece of text to another can cause this error.   Alternatively, it can be caused by an unmatched construction within the scope of a forward b{go to}.
+    -System Action.
+    :The effect is as if the designated label had been found at the very end of the current piece of text.
+}
+head3 {6.3.9 Storage Exhausted.}
+dl {
+    -Message.
+    :var{PROCESS  ABORTED FOR LACK OF STORAGE [POSSIBLY  DUE TO i{other messages} ? ]}
+    -Description.
+    :ML/I has used up all its available storage.   If there are any constructions currently unmatched, or if a search is being made for a label as a result of a forward b{go to}, then the messages of Sections 6.3.5 and 6.3.8 are printed with this message.
+    -Possible Causes.
+    :Storage is taken up by macro variables, by the name environment, by a macro call or insert in the source text, and by nested calls and/or inserts. Hence an unmatched macro call in the source text or a call with a very long argument can cause this error.   Alternatively, it can be caused by an endless or very deep recursive nest, by the name environment being too big, or by a combination of all these factors.
+    -System Action.
+    :The current process is aborted.
+}
+head3 {6.3.10 System Error}
+dl {
+    -Message.
+    :varq{SYSTEM ERROR}
+    -Description.
+    :There has been a machine error, an operating error or an error in the implementation of ML/I.
+    -System Action.
+    :The current process is aborted.
+}
+head3 {6.3.11 Subsidiary Message}
+dl {
+    -Message.
+    :[ varq{MACRO} or varq{INSERT} ] var{i{name}  ABORTED DUE TO ABOVE ERROR}
+    -Description.
+    :This message occurs as a subsidiary message every time an error causes the operation macro or insert currently being performed to be aborted.   Any construction that has been aborted is given a null value.
+}
+head3 {6.3.12 Statistics}
+dl {
+    -Typical Message.
+    :var{AT END OF PROCESS: i{number} LINES, i{number} CALLS}
+    -Description.
+    :The occurrence of this message is implementation-defined.   It is usually printed at the end of a process and sometimes at intermediate stages as well.   The number of lines of source text that have so far been scanned, together with the total number of macro calls performed (the value used as an initial setting of varq{T2}) is printed.
+}
+head3 {6.3.13 Implementation-Defined Messages}
+dl {
+    -Description.
+    :Each implementation may have its own particular messages.
+}
+<HR>head1 {7 Hints  on Using  ML/I}
+head2 {7.1 How  to Set Up  the Environment}
+
+Where possible it is best to write  all  the NEC macro calls to set up the environment  at the start of  the source  text.   The name environment will normally contain  an  insert  definition and it is a good idea to  define this first.    Choose some atom(s) as the insert name that will not occur naturally in the source text.   If necessary an identifier such as varq{INSERT} can be used.    Next define skips to cause comments and literals  in the source text to  be skipped over. Also define a pair of literal brackets, again choosing atoms that do not occur  naturally  in the source  text.   Thus  do not use "var{&<}" and "var{>}" if these symbols are used  to  represent "less than" and "greater than".   Finally, define  the required macros, not forgetting to enclose arguments in literal brackets where necessary.   It may be useful to  have a systematic convention for macro names, for example starting every macro name  with  the same letter.   However, due to the randomizing  technique used in the internal working of many implementations of ML/I, it is not advisable  to choose macro names all of  the same length and all  ending  with the same character, as this would slow down execution.
+head2 {7.2 Possible Sources of Error}
+
+The  following Sections illustrate some areas where the user of ML/I should take special  care.
+head3 {7.2.1 Jumping Over Expanded Assembly Code}
+
+If macros are used  in an  assembly language, great care must be taken with instructions of the  form  "jump to location counter + N", since there may be macros within the scope of the  jump which expand into several  machine instructions.   The same applies to machine instructions  of the form "skip one instruction".   For this reason it is helpful to choose macro names that cannot be confused with the names of machine instructions.
+head3 {7.2.2 Generation of Unique Labels}
+
+If a macro generates code which involves an execution-time label,  then a different label must be generated at each call of the macro.   The technique described in Section 2.6.8(b) can be used for this purpose.   The same applies, in some cases, to execution-time temporary variables.
+head3 {7.2.3 Lower Case Letters}
+
+Note that in implementations where the character set includes both upper and lower case letters, only upper case letters may be used for vocabulary words of ML/I.   This applies to the names and secondary delimiters of operation macros, to keywords and to insert flags.   Further note that, for example, "varq{PIG}", "varq{Pig}" and "varq{pig}" are three different atoms.
+head3 {7.2.4 Use of Newlines in Definitions}
+
+Remember that any newlines occurring in structure representations specify that newline is to be a delimiter. Furthermore, care must be taken in the use of newlines, tabs and spaces within the replacement text of a macro since they will be copied over to the value text when the macro is called.   The skip varq{NONL} of Section 5.1.1 and similar constructions can be used to delete unwanted newlines and other characters.   The use of varq{MCALTER} to change semicolon to newline may also alleviate the problem.   The effect of the use of newlines is illustrated by the three following definitions, each of which is different.   (Note that the span{MComment,NL}  convention will not be used in this Chapter, since in all examples the presence of a newline should be obvious without the use of the span{MComment,NL}  convention to emphasize the fact.)
+code {
+q{MCDEF}  PIG  AS  &<...>;
+q{MCDEF}  PIG  AS
+ &<...>;
+q{MCDEF}  PIG
+    AS  &<...>;
+}
+
+The second varq{PIG} has an extra newline at the start of its replacement text while the third varq{PIG} has newline as a delimiter.
+head3 {7.2.5 Use of Redundant Spaces}
+
+As a general rule extra spaces are ignored within text that forms an instruction to ML/I but are treated like any other character within text that ML/I manipulates.   The rules for the treatment of redundant spaces in text of this latter kind depend on the compiler or assembler to which the output from ML/I is fed.
+
+Spaces may be chosen as construction names, but in any
+context where spaces are ignored they are ignored even if space is a construction name.   In particular, spaces are ignored after warning markers so, when in warning mode, it is not possible to have a macro name commencing with a space.
+
+Below is a list of some of the places where spaces are ignored:
+ul {
+    -At the beginning or end of an argument to an operation macro (before evaluation).
+    -Ditto for an argument to a substitution macro, provided the insert flag varq{E} is not used.
+    -After a warning marker.
+    -Within a macro expression (except within variable names or constants).
+    -Within the argument to an insert (except within variable names or constants).
+    -Within the value of those operation macro arguments that specify options.
+}
+
+Within structure representations one or more spaces act as a separator.
+head2 {7.3 Simple Techniques}
+
+This Section illustrates a few techniques for solving some simple problems.   In each case, only one solution is given but there are often several equally good solutions.   In some cases a problem has been described in terms of the use of ML/I as a preprocessor to a particular language, but in each case the problem has counterparts in other applications.
+head3 {7.3.1 Interchanging Two Names}
+dl {
+    -Problem.
+    :It is desired to interchange the names varq{PIG} and varq{DOG} in a piece of text.
+
+    -Solution.
+    :The complete name environment is set up as follows:
+code {
+q{MCSKIP} MT, &< >  ;
+q{MCDEF} PIG AS &<&<DOG>>  ;
+q{MCDEF} DOG AS &<&<PIG>>  ;
+}
+
+and the desired result is achieved by evaluating the given text under this environment.
+
+    -Notes.
+    : ul {
+        -In this example there  is no necessity to have an insert definition in the environment.
+        -Notice that two pairs  of literal brackets are used to surround the pieces of replacement text.   One pair is stripped off at definition time and the second at replacement  time.   If the brackets were omitted, ML/I would endlessly replace one name by the other.
+    }
+}
+head3 {7.3.2 Removing Optional Debugging Statements}
+dl {
+    -Problem.
+    :It is desired to include a  number of extra statements in a FORTRAN program in order to aid in debugging its execution.   These are to be removed when the program is debugged.   Each statement ends with a newline.
+    -Solution.
+    :Some unique atom, say varq{DEBUG}, is written at the beginning of each debugging statement.   Before the FORTRAN program is compiled it is passed through ML/I.   If it is desired to include the debugging statements then the following skip definition is placed in the name environment: varq{MCSKIP DEBUG ;} This causes each occurrence of varq{DEBUG} to be deleted. When it is desired to delete the debugging statements then the following skip definition is used:
+code {
+q{MCSKIP} DEBUG
+;
+}
+}
+head3 {7.3.3 Inserting Extra Debugging Statements}
+dl {
+    -Problem.
+    :It is desired in a PDP7 Assembly Language program for a particular variable varq{COW}, to replace every occurrence  of varq{DAC COW}  (deposit accumulator at varq{COW}) by a call  to a subroutine (which perhaps prints the value assigned to varq{COW}).    This call has form varq{JMS TYPCOW}.
+    -Solution.
+    :
+code {
+q{MCDEF} DAC WITHS COW AS &<JMS TYPCOW>  ;
+}
+}
+head3 {7.3.4 Deleting a Macro}
+dl{
+    -Problem.
+    :It is desired to delete the macro varq{GONE} from the current environment.
+    -Solution.
+    :The following skip accomplishes this:
+code {q{MCSKIP} D, &<GONE>;}
+    -Notes.
+    : ul {
+        -The literal brackets prevent varq{GONE} being called during the evaluation of the second argument of the above varq{MCSKIP}.
+        -Strictly speaking the macro varq{GONE} is overridden rather than deleted (see Section 4.7(a)).
+    }
+}
+head3 {7.3.5 Differentiation between Special-Purpose Registers and Storage Locations}
+dl {
+    -Problem.
+    :It is desired to define the varq{INTERCHANGE} macro for PDP7 Assembly Language so that as well as being used to interchange the values of two storage locations, it can be used to interchange the accumulator with a storage location.   In the latter case "varq{ACC}" is written as the first argument of the call.
+    -Solution.
+    :Assuming the existence of the varq{MOVE} macro, the definition of varq{INTERCHANGE} is written:
+code {
+q{MCDEF} INTERCHANGE WITH ( , ) WITH
+AS &<MCGO L1 IF ~A1. = ACC;
+MOVE ~A2. TO TEMP;MOVE ~A1. TO ~A2.;MOVE TEMP TO ~A1.;q{MCGO} L0;
+~L1.  DAC TEMPAC
+MOVE ~A2. TO TEMP;MOVE TEMPAC TO ~A2.;
+    LAC TEMP
+>;
+}
+}
+head3 {7.3.6 Testing for Macro Calls}
+dl {
+    -Problem.
+    :It is desired to find out whether an argument of a macro call itself involves any macro calls, inserts or skips.
+    -Solution.
+    :This problem is solved by comparing the written form of the argument with its evaluated form.    (It is assumed that any construction occurring within the argument would cause these two forms to be different.) The following is an example of how the test might be written:
+code {q{MCGO} L1 IF ~A1. = ~WA1.;}
+}
+head2 {7.4* Sophisticated Techniques}
+
+This Section illustrates some techniques which may be of value to the more sophisticated user.
+head3 {7.4.1 Macro-Time Loop}
+dl {
+    -Problem.
+    :A macro-time iteration statement is required in order to generate repetitive text.
+
+    -Solution.
+    :The macro varq{MCFOR} defined below serves this purpose.   The definition assumes the existence of the skip varq{NONL} described in Section 5.1.1.   varq{MCFOR} should be regarded as a "black box" by the reader who finds the definition below hard to understand.
+code {
+q{MCDEF} MCFOR = OPT STEP N1 OR N1 TO ALL
+REPEAT AS &<q{MCSET}~A1.=~A2.;>NONL span{MComment,Now set T3 as step size}
+&<q{MCSET} T3=1;q{MCGO} L1 IF T1 EN 4;q{MCSET} T3=~A3.;>NONL
+&<q{MCGO} L1 IF T3 GR 0;>NONL span{MComment,Test whether step size positive}
+&<~L2.q{MCGO} L0 IF~AT1-1.GR~A1.;~AT1.q{MCSET}~A1.=~A1.+T3;q{MCGO} L2;>NONL
+&<~L1.q{MCGO} L0 IF~A1.GR~AT1-1.;~AT1.q{MCSET}~A1.=~A1.+T3;q{MCGO} L1;>;
+}
+    -Examples.
+    : ul {
+        -Generate the twenty instructions varq{JMP Lab1, ... , JMP LAB20}:
+code {
+MCFOR P1 = 1 TO 20
+JMP LAB~P1.
+REPEAT
+}
+
+        -Generate the above twenty instructions  in reverse order:
+code {
+MCFOR P6 = 20 STEP - 1 TO 1
+JMP LAB~P6.
+REPEAT
+}
+
+        -Generate the first ten powers of  two:
+code {
+q{MCSET} P2 = 1;
+MCFOR P1 = 1 TO 10
+~P2.
+q{MCSET} P2 = P2+P2;
+REPEAT
+}
+        }
+
+    -Notes.
+    : ul {
+        -The controlled variable must be a permanent variable.    (If it were a temporary variable, varq{MCFOR} would try to use its own temporary variables  rather than those of the calling environment thus causing an error.)
+        -The initial value, step size, and final value must be macro expressions not involving temporary variables.
+        -The step size may be positive or negative or  it may be omitted.   If omitted it is assumed  to have value one.
+        -varq{MCFOR} is a substitution macro, not an operation macro.
+        -Calls of varq{MCFOR} may be nested.
+        -varq{MCFOR} can be used to perform loops within the source text, thus surmounting the restriction  that backward b{go to}s within the source text are not allowed.
+        -Note that the occurrences of varq{NONL} within the replacement text of varq{MCFOR} have not been enclosed in literal brackets.   This is in order that  they should be removed once and for all when varq{MCFOR} is defined, thus saving the overhead of deleting them each time varq{MCFOR} is called.   In fact the varq{MCFOR} macro would have been easier to write and easier to read, if it has occurred in an environment where semicolon had been varq{MCALTER}ed to newline, thus avoiding all the trouble with varq{NONL}.
+    }
+}
+head3 {7.4.2 Examining Optional Delimiters}
+dl {
+    -Problem.
+    :An varq{IF} macro has form:
+syntax{
+                (GE)
+     IF i{arg-A}   (GR)  i{arg-B}  THEN ...
+                (LT)
+                (= )
+                (etc.)
+}
+
+    Within the replacement text of varq{IF}, it is desired to examine the form of the first delimiter and go to varq{L1} if the delimiter is varq{GE}, to varq{L2} if it is varq{GR} etc.   This problem can obviously be solved by writing a large number of conditional varq{MCGO} statements but this would make the varq{IF} macro very slow and cumbersome.
+    -Solution.
+    :The various possible delimiters can be defined as macros thus:
+code {
+q{MCDEF}  GE  AS  1;
+q{MCDEF}  GR  AS  2;
+ etc.
+}
+
+and then the requisite switch statement can be written:
+code {q{MCGO}  L~D1.;}
+    -Notes.
+    : ul {
+        -The definition of the delimiters of varq{IF} as macros does not affect the scanning of a call of the varq{IF} macro since the use of an atom as a delimiter takes precedence over its use as a macro name.
+        -It is necessary to place the definitions of varq{GE} etc. after the definition of varq{IF} or else to enclose the structure representation of varq{IF} within literal brackets.
+        -This technique will not, as it stands, work for name delimiters.   However,  see Section 7.4.8.
+    }
+}
+head3 {7.4.3 Dynamically Constructed Calls}
+dl {
+    -Problem.
+    :It is required  to  implement  a  varq{WHILE} macro  of form:
+syntax{
+               (GE)
+               (GR)
+WHILE  i{arg-A}   (LT)   i{arg-B}  DO
+               (=)
+               (etc.)
+       i{arg-C}
+
+END
+}
+
+Within the replacement text  of this macro  it is
+desired to call the varq{IF} macro with  the  first  delimiter
+of this call of varq{IF} the same  as the delimiter that
+occurred in the call of  varq{WHILE}.   However,  as was seen
+in Section 3.6, it is not possible to  do this by
+writing:
+code {IF ... ~D1.  ...  THEN   ...}
+    -Solution.
+    :It is necessary to use a temporary macro definition  to build up the text  for the required call of varq{IF} and then to call the temporary macro.   This could be  achieved thus:
+code {q{MCDEF} &<TEMP> AS &<IF> ... ~WD1.  ... THEN ... ;TEMP}
+    -Notes.
+    : ul {
+        -varq{WD1} was used  rather than  varq{D1} since varq{GE}, etc. are macros and it is  not desired to  call them at this stage.
+        -The insert varq{~WD1.} is not enclosed in literal brackets and is thus inserted when varq{TEMP} is defined.   Thus  if this delimiter  were varq{GR}, then the replacement text of varq{TEMP} would be: varq{IF ... GR ... THEN ...} and calling varq{TEMP} would  then accomplish  the required call of varq{IF}.
+        -varq{TEMP} is enclosed in literal brackets  when it is defined in case there is  already a varq{TEMP} macro in existence.    This might arise, for example, if  the varq{WHILE} macro was called recursively.
+        -varq{TEMP} should be a local macro rather than a global one so that the storage it occupies is  released when an exit  is made from the varq{WHILE} macro.
+        -This general technique can be used in all cases where it is required to build up a call dynamically. The next Section contains a further example of the technique.
+    }
+}
+head3 {7.4.4 Arithmetic Expression Macro}
+dl {
+    -Problem.
+    :A macro whose name is "varq{(}" has been designed so that, when supplied an arithmetic expression as argument, it generates assembly code to calculate the value of the expression and to place the resultant value in an accumulator.    This macro will be referred to as "the parenthesis macro".   A typical call of the parenthesis macro might be: varq{(PIG +(Y/6)*Z - 16)} This involves a  nested call of the same macro.    The arguments of  the outer call are varq{PIG, (Y/6), Z} and varq{16}, and the  delimiters are varq{+}, varq{*} and varq{-} .    It is desired to  use this macro to implement a varq{SET} macro,  which allows a macro  expression as argument.    Calls of varq{SET} might be:
+code {
+SET  DOG = Y;
+SET  VAR = (VAR + 6)/13  - PIG;
+}
+
+    -Solution.
+    :The  solution  to  this problem is not  to  give  the varq{SET} macro  a  complicated  delimiter  structure  but  rather to regard it as  a macro with two  arguments.   The  second argument is then passed down to  the parenthesis macro, which breaks  it  down into operators and  operands. The  varq{SET}  macro  is defined:
+code {
+q{MCDEF} SET = ; AS &< q{MCDEF} TEMP AS &<(>~WA2.&<)>; TEMP
+span{MComment,[instruction  to  store result in ~A1.]} >  ;
+}
+
+    -Notes.
+    : ul {
+        -Notice the use  of  varq{TEMP}  to build up a call  of  the parenthesis macro.   In the second of the  above examples  of varq{SET}, for instance, varq{TEMP} would  be defined as: varq{((VAR+6)/l3 - PIG)} When varq{TEMP} was called, it would result in a call of the parenthesis macro with arguments  varq{(VAR+6), 13} and varq{PIG}.
+        -It would have been wrong to call the parenthesis macro from within varq{SET} by writing simply  varq{(~A2.)}, since this would have been interpreted as a call with one argument.
+    }
+}
+head3 {7.4.5 Formal Parameter Names}
+dl {
+    -Problem.
+    :It is desired to use the name varq{TAXRATE} for the  first formal parameter of the macro varq{DEDUCT}.
+    -Solution.
+    :The first part of the definition of varq{DEDUCT} is  written:
+code {q{MCDEF} DEDUCT ... AS &< q{MCDEF} TAXRATE AS ~A1.;  ...}
+
+    Thereafter within the replacement  text  of varq{DEDUCT}, varq{TAXRATE} can be written in place of "varq{~A1.}".
+}
+head3 {7.4.6 Intercepting Changes of State}
+dl {
+    -Problem.
+    :It is desired in PDP7 Assembly Language to generate some decimal constants within the  replacement  text of a macro varq{SIZE}.   However, PDP7 Assembly  Language has two statements, varq{OCTAL} and varq{DECIMAL}, to control the base to which constants are to be written, and this might vary between calls of varq{SIZE}.   Furthermore, it is desired that a call of varq{SIZE} should not change the base behind the user's back.
+    -Solution.
+    :A permanent variable, say varq{P10}, is  used  as a switch, the value zero being used to indicate  an octal base.   The following is written at the start  of the source text:
+code {
+q{MCSET} P10 = 0;
+q{MCDEF} OCTAL AS &<q{MCSET} P10 = 0;~WD0.>;
+q{MCDEF} DECIMAL AS &<q{MCSET} P10 = 1;~WD0.>;
+}
+
+and the definition of varq{SIZE} is written:
+code {
+q{MCDEF} SIZE AS &<q{MCSET} T1 = P10;DECIMAL
+
+     ...
+
+q{MCGO} L0 IF T1 EN 1;OCTAL
+>;
+}
+
+thus ensuring that the base is returned to its original state.
+
+    -Note.
+    :This technique is also useful for the following problem: the user has written a macro varq{SUBS} to generate code for subscripted vectors and it is necessary that varq{SUBS} generates different code for the two following calls:
+code {
+LAC   SUBS (V, 1)   span{MComment,Load accumulator from element.}
+DAC   SUBS (V, 1)   span{MComment,Store accumulator in element.}
+}
+
+    The problem is solved by using the above technique to cause varq{LAC} and varq{DAC} to set a switch which the varq{SUBS} macro can then test to find out which instruction preceded its call.
+}
+head3 {7.4.7 Remembering Code for Subsequent Insertion}
+dl {
+    -Problem.
+    :It is desired to design two macros, varq{REMEMBER} and varq{INSERT} to enable the user to remember text for subsequent insertion.   These macros are used in the following way. varq{REMEMBER} is called with a piece of text as argument. varq{REMEMBER} does not generate any code but remembers its argument for subsequent insertion.   When the varq{INSERT} macro is called all the pieces of text that have been remembered are inserted.
+    -Solution.
+    :A sequence of global macros var{I_sub{1}, I_sub{2}, ... I_sub{i{N}}} is used, the value of i{N} being given by a permanent variable, say varq{P10}. Each macro represents a piece of text that is to be remembered.   The definitions of varq{REMEMBER} and varq{INSERT} would be written:
+code {
+q{MCSET} P10=0;
+q{MCDEF} REMEMBER;AS&<q{MCSET} P10=P10+1;q{MCDEFG} I~P10. AS ~A1.;>;
+q{MCDEF} INSERT AS &<MCFOR P1 = 1 TO P10
+RECALL  I~P1.
+REPEAT>;
+}
+
+where varq{MCFOR} is the macro of Section 7.4.1 and varq{RECALL} is a macro defined thus:
+code {
+q{MCDEF} RECALL
+AS &<q{MCDEF} TEMP AS ~A1.;TEMP>;
+}
+    -Notes.
+    : ul {
+        -The above solution tries to minimize the amount of storage used.   It would have been possible to do without the varq{RECALL} macro, but this would have involved redefining varq{TEMP} i{N} times within the varq{MCFOR} loop and so, albeit temporarily, using up rather more storage.
+        -The macros var{I_sub{1}} etc. must be global whereas the macro varq{TEMP} should be local.
+        -An apparently promising technique for this problem which fails because of excessive use of storage is the following.   The entire remembered text is maintained by redefining the varq{INSERT} macro as below each time varq{REMEMBER} is called:
+        code {q{MCDEF} REMEMBER; AS &<q{MCDEFG}&<INSERT> AS INSERT~A1.;>;}
+
+    The trouble with this approach is that old versions of varq{INSERT} can never be released, thus using up a very considerable amount of storage.
+    }
+}
+head3 {7.4.8 Constructions with Restricted Scopes}
+dl {
+    -Problem.
+    :It is desired to assign different meanings to a macro varq{#} within different scopes.   One meaning is to apply within the replacement text of a set of macros var{M_sub{1}}, ..., var{M_sub{i{N}}} whereas another meaning is to apply elsewhere.
+
+    -Solution.
+    :One solution is to redefine varq{#} as a local macro within each of var{M_sub{1}} to var{M_sub{i{N}}}, but this is tiresome if i{N} is large and slower than the method below even if i{N} is one.   A better solution is to place the two following definitions at the start of the source text:
+code {
+q{MCDEFG} # ...  AS &< span{MComment,Replacement to be used in M_sub{1} to M_sub{i{N}}.} >;
+q{MCDEF} &<# ... > AS &< span{MComment,Replacement to be used elsewhere. } >;
+}
+
+The second definition overrides the first.   Within the macros var{M_sub{1}} to var{M_sub{i{N}}} the first definition can be re-incarnated by writing varq{MCNODEF}, which deletes the second definition. Any macros besides # that were used within var{M_sub{1}} to var{M_sub{i{N}}} should also be defined as global.
+
+    -Notes.
+    : ul {
+        -This technique can be used in a variety of applications.   It is the best solution in almost all situations where a macro or set of macros has restricted scope, but where this scope does not consist simply of the replacement text of a single macro.   Even in the latter case the technique is useful as it is faster than setting up the local definitions every time a macro is called.
+        -This technique can be used to extend the technique described in Section 7.4.2 to make it work for name delimiters.   For example, if a macro had alternative names varq{A} and varq{B} and, within the replacement text of this macro, it was desired to insert the number varq{206} if the name was varq{A} and the number varq{15} if the name was varq{B} then this could be achieved, assuming "varq{~}" to be an unprotected insert, by writing:
+code {
+q{MCDEFG}  A  AS  206;
+q{MCDEFG}  B  AS  15;
+q{MCDEF} &< OPT A OR B ALL ... > AS &< ... q{MCNODEF} ~D0. ... >;
+}
+    }
+}
+head3 {7.4.9 Optimizing Macro-Generated Code}
+dl {
+    -Problem.
+    :It is desired to optimize the code generated by ML/I, in particular to cut down possible inefficiencies at the boundary between successive macros.
+    -Solution.
+    :There are basically two approaches to producing optimal code: ol {
+        -Code can be optimized as it is produced.  Typically this would involve using the permanent variables to maintain some sort of indication of the previous instruction(s) generated.
+        -A second pass can be made through the macro generated code, to search for various inefficient sequences of instructions.
+    }
+
+    Except in simple cases, the second method is usually the better. In many machines considerable optimization can be performed by maintaining where possible an indication of the contents of the accumulator(s) or other special-purpose registers and thus cutting cut redundant loading instructions.   This can be done by defining macros to map into numbers all the variables used in the code being generated.   A permanent variable, say varq{P1}, could be used to indicate whether the accumulator was known to contain the current value of a particular execution-time variable.   If so varq{P1} could contain the number of the variable, otherwise it could be zero.   varq{P1} would need to be zeroed when a label was placed, a subroutine was called, etc.   This might be achieved by defining a macro with many alternative names, covering all the situations where the accumulator was clobbered.   The macro might be:
+code {
+q{MCDEF} OPT , OR JMS OR ADD OR ... ALL AS &<q{MCSET} P1 = 0;~WD0.>;
+}
+}
+head3 {7.4.10 Macro to Create a Macro}
+
+dl {
+    -Problem.
+    :This problem illustrates the use of a macro to set up the definition of another macro.   The problem is as follows.   It is desired to design a macro varq{EQUATE} which equates one vector to part of another.   Thus the call:
+    code {EQUATE  VEC1  TO  VEC2  OFFSET  3;}
+
+    would cause each subsequent reference to an element of varq{VEC1}, which has form, say syntax{VEC1 (i{subscript})} to be translated into a reference to the corresponding element of varq{VEC2}, namely syntax{VEC2 (i{subscript} + 3)}
+    -Solution.
+    :
+code {
+q{MCDEF} EQUATE TO OFFSET
+AS &<q{MCDEFG} ~A1. WITH( ) AS ~A2.(&<~A1.>+~A3.);>;
+}
+    -Example.
+    :The call:
+code {EQUATE  VEC1  TO  VEC2  OFFSET  3}
+
+would be equivalent to writing the definition:
+code {q{MCDEFG} VEC1 WITH( ) AS &<VEC2(~A1.+3)>;}
+    -Note.
+    :The main source of error in this sort of problem is to confuse the arguments of the macro that creates the definition with the arguments of the new macro being defined.   The rule is that the latter should be enclosed doubly in literal brackets.   Hence in the replacement text of varq{EQUATE}, the arguments within single literal brackets are the arguments of varq{EQUATE}, which are inserted when the new macro is defined, and the argument within double literal brackets is the argument of the new macro, which is inserted when the new macro is called.
+}
+<HR>
+
+img::alt="This document validates as HTML 4.01 Strict"{../images/valid-html401.png}
+img::alt="This document uses a validated CSS style-sheet"{../images/ValidCSS.png}
+end{}

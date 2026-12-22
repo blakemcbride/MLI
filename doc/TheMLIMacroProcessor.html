@@ -1,0 +1,268 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN">
+<HTML>
+<HEAD>
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=ISO-8859-1">
+
+    <TITLE>The ML/I Macro Processor</TITLE>
+    <LINK REL=STYLESHEET TYPE="text/css" HREF="style.css">
+    <meta name="keywords" content="ml1,ml-1,ML1,ML-1,ML/I,ml/i,ML-I,ml-i,mli,macro,text macro,macro processor,pre processor,macro-processor,pre-processor,text processing,programming language,STAGE2,M4,P. J. Brown,p. j. brown,P.J.Brown">
+    <meta name="description" content="A compact description of the main features of the ML/I macro processor. Originally published in Communications of the ACM, Vol. 10, No. 10, October 1967.">
+    <meta name="author" content="P. J. Brown, University Mathematical Laboratory, Cambridge">
+
+</HEAD>
+<BODY>
+<BLOCKQUOTE>
+<P>Originally published in <I>Communications of the ACM, Vol. 10,</I> No. 10, October 1967.
+<P>P. J. Brown, University Mathematical Laboratory, Cambridge, England
+</BLOCKQUOTE>
+<DIV class=TOC>
+<HR>
+<H1>Table of Contents</H1>
+<UL class=TOC>
+<LI class=TOC><A HREF="#ToC_:1:">Abstract</A>
+<LI class=TOC><A HREF="#ToC_:2:">Introduction</A>
+<LI class=TOC><A HREF="#ToC_:3:">Main Features of ML/I</A>
+<LI class=TOC><A HREF="#ToC_:4:">Example 1.</A>
+<LI class=TOC><A HREF="#ToC_:5:">Example 2.</A>
+<LI class=TOC><A HREF="#ToC_:6:">Introductory Details of ML/I</A>
+<LI class=TOC><A HREF="#ToC_:7:">Inserts</A>
+<LI class=TOC><A HREF="#ToC_:8:">Skips</A>
+<LI class=TOC><A HREF="#ToC_:9:">Warning Markers</A>
+<LI class=TOC><A HREF="#ToC_:10:">Text Evaluation</A>
+<LI class=TOC><A HREF="#ToC_:11:">Macro Variables</A>
+<LI class=TOC><A HREF="#ToC_:12:">Further Facilities for Inserts</A>
+<LI class=TOC><A HREF="#ToC_:13:">Operation Macros</A>
+<LI class=TOC><A HREF="#ToC_:14:">Structure Representations for More Complicated Cases</A>
+<LI class=TOC><A HREF="#ToC_:15:">Use of Macro-Time Statements</A>
+<LI class=TOC><A HREF="#ToC_:16:">Scope of Definitions</A>
+<LI class=TOC><A HREF="#ToC_:17:">Implementation</A>
+<LI class=TOC><A HREF="#ToC_:18:">REFERENCES</A>
+</UL><HR></DIV>
+
+<H1><A NAME="ToC_:1:"></A>
+Abstract</H1>
+<P>A general purpose macro processor called ML/I is described. ML/I has been implemented on the PDP-7 and I.C.T. Atlas 2 computers and is intended as a tool to allow users to extend any existing programming language by incorporating new statements and other syntactic forms of their own choosing and in their own notation. This allows a complete user-oriented language to be built up with relative ease.
+<H1><A NAME="ToC_:2:"></A>
+Introduction</H1>
+<P>A macro is basically a means of extending an existing programming language, called the <I>base language</I>, by introducing a new syntactic unit which is describable in terms of the existing syntactic units of the base language. This paper is concerned only with macro processors which operate on text and act as a preprocessor to the compiler for the base language. Most existing macro processors have a fixed base language, usually an assembly language, and the macro processor and the base language processor are regarded as a single piece of software, as exemplified by the term &ldquo;macro-assembler.&rdquo; One of the best known macro assemblers is Macro FAP [1]. Most macro-assemblers require that macros expand into a series of statements; it is not possible, for instance, to use a macro to generate the address field of an instruction.
+<P>As a very elementary example of the use of a typical macro-assembler, assume that a user wished to introduce a single statement that would move an item from one storage location to another on a machine that required two instructions to achieve this. To do this he would define a macro, give it a name, <SPAN class=var>MOVE</SPAN>, say, and define the two requisite instructions as the <I>replacement text</I> of the macro. Having defined his macro, the user could then treat <SPAN class=var>MOVE</SPAN> as if it were an assembly language statement, and the macro processor would expand this into the two given instructions. The <SPAN class=var>MOVE</SPAN> statements are called macro calls and have form:
+<SPAN class=syntax>MOVE <I>argument<SUB>1</SUB></I> TO <I>argument<SUB>2</SUB></I> ;</SPAN>
+<P>In the typical macro-assembler the syntax of macros is very rigid. Each line of input text must be either a statement in the base language or a macro call. The arguments of macro calls are separated by a fixed delimiter, the comma, and the <I>closing delimiter</I> (the symbol used to indicate the end of a call) is typically either a space or the end of a line.
+<P>Several macro processors with more general properties than the basic macro-assembler have been produced Among these are XPOP [2], WISP [3], LIMP [4], GPS [5] and TRAC [6]. These have extended the basic concept in two main ways. Firstly, the user has been allowed to define his own notation for writing macro calls. This notation might, for instance, be something approaching the English Language or alternatively might be close to the language of algebra. Secondly, the macro processor has been made independent of the base language and its processor. In this case the same macro processor can act as a preprocessor to any number of different languages, and there is no restriction on the syntactic forms of the base language which may be expanded.
+<P>ML/I incorporates both of these extensions and is intended to allow the user to extend any language, using his own notation. The only restriction on notation is that. macro calls must commence with the macro name. ML/I recognizes a macro by the occurrence of its name and a macro call is taken as the text from the macro name up to its closing delimiter. This contrasts with macro processors such as WISP and LIMP where macro calls are recognized by comparing each line of input text with a number of templates.
+<H1><A NAME="ToC_:3:"></A>
+Main Features of ML/I</H1>
+<P>This paper will not attempt to give a detailed description of ML/I but rather will describe its main features. For details the reader is referred to the User's Manual [7]. Firstly, the general form of a macro will be described together with examples of its applications. ML/I allows any sequence of characters to be used for each delimiter. The macro name is regarded as delimiter number zero. Hence the user could specify <SPAN class=var>TO</SPAN> and a semicolon as delimiters of his <SPAN class=var>MOVE</SPAN> macro and write his calls:
+<SPAN class=syntax>MOVE <I>argument<SUB>1</SUB></I> TO <I>argument<SUB>2</SUB></I> ;</SPAN>
+<P>although this in itself could hardly be claimed as a dramatic improvement. The special feature of ML/I is that the user specifies a <I>delimiter structure</I> for each macro which makes it possible for each macro to have any number of alternative patterns of delimiters. The purpose of the delimiter structure is to define the name or names of the macro and to define for each delimiter a <I>successor</I> or set of alternative successors. A successor is the next delimiter to be searched for when scanning a call. A closing delimiter may be considered as having a null successor. As an example, consider an <SPAN class=var>IF</SPAN> macro which has alternative forms:
+<OL>
+<LI><SPAN class=var>IF <I>argument<SUB>1</SUB></I> = <I>argument<SUB>2</SUB></I> THEN <I>argument<SUB>3</SUB></I> END</SPAN>
+<LI><SPAN class=var>IF <I>argument<SUB>1</SUB></I> = <I>argument<SUB>2</SUB></I> THEN <I>argument<SUB>3</SUB></I> ELSE <I>argument<SUB>4</SUB></I> END</SPAN>
+</OL>
+<P>In the delimiter structure of this macro each delimiter has a unique successor except for the delimiter <SPAN class=var>THEN</SPAN> which has the alternative successors <SPAN class=var>END</SPAN> and <SPAN class=var>ELSE</SPAN>.
+<P>The above <SPAN class=var>IF</SPAN> macro could be extended by allowing as the first delimiter a number of alternative relational operators to &ldquo;equals.&rdquo; This could be done by specifying the set of relational operators as alternative successors to <SPAN class=var>IF</SPAN>. Each relational operator would have <SPAN class=var>THEN</SPAN> as its successor. In order that a meaning can be ascribed to different delimiter names, ML/I contains a facility for placing conditional statements, operative at macro generation time, within the replacement text of a macro. These conditional statements can be used to make the form of the code replacing a macro call dependent on the delimiters used in the call.
+<P>Delimiter structures can be designed to allow macros with an indefinitely long list of arguments. Assume, for example, that it is desired to extend further the <SPAN class=var>IF</SPAN> macro by allowing between <SPAN class=var>IF</SPAN> and <SPAN class=var>THEN</SPAN> a whole series of relations connected by, say, <SPAN class=var>AND</SPAN> or <SPAN class=var>OR</SPAN>. This could be achieved by defining the successors of each of the relational operators to be <SPAN class=var>AND</SPAN>, <SPAN class=var>OR</SPAN>, or <SPAN class=var>THEN</SPAN>. The successors of <SPAN class=var>OR</SPAN> and <SPAN class=var>AND</SPAN> would be the set of relational operators, thus causing the delimiter structure to loop back on itself.
+<P>ML/I allows macro calls to be nested within the arguments of other macro calls. Hence it would be quite possible to write nested calls of the <SPAN class=var>IF</SPAN> macro. The method of searching for delimiters takes care of nested calls.
+<P>Before the more basic details of ML/I are described, a few more examples of its applications will be considered in general terms in order that the reader may get some sort of a feel for the kind of macro that is normally defined.
+<H2><A NAME="ToC_:4:"></A>
+Example 1.</H2>
+<P>It is possible to design a set of macros that would be useful for referencing individual fields in blocks of data. Thus <SPAN class=var>FIELD</SPAN> and <SPAN class=var>SET</SPAN> macros could be designed that would allow the user to define the fields of his data blocks and then to refer to these fields. His program might read (where, for the sake of clarity, the delimiters of the <SPAN class=var>FIELD</SPAN> macro have been italicized):
+<CODE>
+<BR><I>FIELD</I>&nbsp;FATHER&nbsp;<I>IS&nbsp;WORD</I>&nbsp;1&nbsp;;
+<BR><I>FIELD</I>&nbsp;MOTHER&nbsp;<I>IS&nbsp;WORD</I>&nbsp;3&nbsp;;
+<BR><I>FIELD&nbsp;AGE</I>&nbsp;<I>IS&nbsp;BITS</I>&nbsp;6&nbsp;<I>TO</I>&nbsp;12&nbsp;<I>OF&nbsp;WORD</I>&nbsp;4&nbsp;;
+<BR>SET&nbsp;X&nbsp;=&nbsp;AGE(FATHER(MOTHER(Y)));
+<BR></CODE>&nbsp;<P>
+<P>The action of the <SPAN class=var>FIELD</SPAN> macro would be to set up a macro definition whose name was derived from the first argument of <SPAN class=var>FIELD</SPAN>. Thus the third call of <SPAN class=var>FIELD</SPAN> would define a macro with name &ldquo;<SPAN class=var>AGE(</SPAN>&rdquo; and with closing delimiter &ldquo;<SPAN class=var>)</SPAN>&rdquo;. The replacement text of this macro would generate code to reference the desired field of the designated data block.
+<H2><A NAME="ToC_:5:"></A>
+Example 2.</H2>
+<P>It is possible to write a macro of form:
+<SPAN class=syntax>LOAD <I>argument</I> ;</SPAN>
+<P>where the <I>argument</I> is a general arithmetic expression. This macro would generate code to load the value of the arithmetic expression into an accumulator. The argument could be analyzed by defining the character &ldquo;<SPAN class=var>(</SPAN>&rdquo; as a macro name with a right parenthesis as its closing delimiter and specifying all the permissible arithmetic operators for the intervening delimiters, of which there could be any number.
+<P>Since ML/I is independent of the base language, it is intended that it be used as a common preprocessor to all the compilers and assemblers available at an installation, in the same way as each compiler and assembler might use a common loader. In general it is true to say that the higher level the language, the less need there is for macro facilities. However, even in the most comprehensive high-level languages, macros are useful for introducing statements specially designed for the user's particular field of application.
+<P>The above examples have illustrated the primary use of ML/I, namely to allow any existing programming language to be extended to suit a particular user's requirements. This form of extension could be carried to the level where the extended language could be considered as a language in its own right.
+<P>The efficiency of code generated by ML/I depends how well the macros are designed. There are macro-time variables and conditional facilities to help eliminate the sort of inefficiencies that occur at boundaries between macros. As regards speed, ML/I would be considerably slower than a special purpose compiler for a language. Note however, that it is not intended to be a general purpose compiler. Instead of designing a new language and writing a compiler for it, the idea is for the user to start at the other end, as it were, and extend an existing language to meet his requirements.
+<P>The usefulness of ML/I is not confined to language extension. It can also be used for some applications in text editing. For instance, it is now being used as an aid to converting from FORTRAN IV to a dialect of FORTRAN II. Here ML/I performs the transformations of which it is capable, for instance recognizing declarations of logical variables and converting statements involving them into corresponding arithmetic statements. In those cases where it cannot perform the required transformation it places a special marker beside the FORTRAN IV statement.
+<H1><A NAME="ToC_:6:"></A>
+Introductory Details of ML/I</H1>
+<P>ML/I is fed some source text. It performs some transformations on this text and generates some output text, which is, in turn, normally fed to some compiler or assembler. These transformations are specified by constructions, which are usually defined at the start of the source text. The most important type of construction is the macro.
+<P>The character set of ML/I will vary between implementations but it should contain the letters and numbers and some <I>punctuation characters.</I> A punctuation character is any character that is not a letter or number. &ldquo;Space&rdquo; or &ldquo;blank&rdquo; is treated as a punctuation character and it is usually convenient to assume there is a character called &ldquo;newline&rdquo; at the end of each line of text. (This character physically exists if input is from paper tape. In the case of card input it would have to be specially inserted by the input routine.) However, in this paper, for reasons of layout, it will be assumed that &ldquo;newline&rdquo; is not a character. ML/I treats text as a sequence of <I>atoms</I> rather than as a sequence of individual characters. An atom is defined as a single punctuation character or a sequence of letters and/or numbers surrounded by punctuation characters. Thus the piece of text which follows consists of the six atoms: comma, <SPAN class=var>DOG</SPAN>, space, <SPAN class=var>23</SPAN>, plus, and <SPAN class=var>C8</SPAN>.
+<CODE>,DOG&nbsp;23+C8</CODE>&nbsp;<P>
+<P>Any sequence of atoms may be defined as the name of a construction or as the name of any of the other delimiters. In general every time the name of a macro is encountered during the scanning of text it is taken as the start of a macro call and a search is made for the remaining delimiters. The same applies to other constructions. Thus if <SPAN class=var>DOG</SPAN> were a macro with closing delimiter plus, then the above text would contain a call of it. However, if <SPAN class=var>DO</SPAN> were the macro name, the above text would not contain a call of it since <SPAN class=var>DO</SPAN> is not an atom of the text.
+<P>The paragraphs which follow describe the other types of construction in addition to macros.
+<H1><A NAME="ToC_:7:"></A>
+Inserts</H1>
+<P>Consider the replacement text of the <SPAN class=var>MOVE</SPAN> macro which has already been used as an example. (This example and some subsequent ones will use the PDP-7 Assembly language. however, it is not assumed that the reader is familiar with the PDP-7 and each instruction will be explained.) The replacement text of the <SPAN class=var>MOVE</SPAN> macro consists of the two following statements:
+<SPAN class=syntax>
+LAC <I>argument<SUB>1</SUB></I> <SPAN CLASS=MComment>/Load accumulator with first argument,</SPAN>
+DAC <I>argument<SUB>2</SUB></I> <SPAN CLASS=MComment>/Deposit accumulator at the second argument.</SPAN>
+</SPAN>
+<P>It is necessary to indicate to ML/I that it must insert the appropriate argument at the appropriate point. This is done by a construction called an <I>insert</I> which has a name and a closing delimiter. It will be assumed in the rest of this paper that the character &ldquo;<SPAN class=var>:</SPAN>&rdquo; has been defined as an insert name with a period as its closing delimiter. Between the insert name and its delimiter a <I>designation</I> is written to indicate what to insert. In particular, &ldquo;<SPAN class=var>A</SPAN>&rdquo; stands for argument. The replacement text of <SPAN class=var>MOVE</SPAN> would be written:
+<CODE>
+<BR>LAC&nbsp;:Al.
+<BR>DAC&nbsp;:A2.
+<BR></CODE>&nbsp;<P>
+<P>Several other elements in addition to arguments may be inserted and these are described later.
+<H1><A NAME="ToC_:8:"></A>
+Skips</H1>
+<P>It may be that the user does not wish certain occurrences of macro names in his text to be taken to mean the macro is to be called. This might apply, for instance, within comments or character string literals. In this case skips are used to inhibit macro replacement within the required context. Thus if the base language were PL/I a skip name &ldquo;<SPAN class=var>/*</SPAN>&rdquo; with closing delimiter might be defined, since these characters are used to enclose PL/I comments. Each skip has an associated set of options which determine whether the skip is to be copied to the output text or deleted during macro expansion. It is possible to copy the delimiters and delete the intervening text or vice-versa. In most applications the user will require a special skip name and closing delimiter called <I>literal brackets.</I> The options for literal brackets are set so that the brackets are deleted but the intervening text is copied literally to the output text. It will be assumed in the rest of this paper that the characters &ldquo;<SPAN class=var>&lt;</SPAN>&rdquo; and &ldquo;<SPAN class=var>&gt;</SPAN>&rdquo; have been defined as literal brackets. With this assumption, an occurrence of <SPAN class=var>&lt;DOG&gt;</SPAN> in the source text would give rise to <SPAN class=var>DOG</SPAN> in the output text irrespective of whether <SPAN class=var>DOG</SPAN> was a macro name.
+<H1><A NAME="ToC_:9:"></A>
+Warning Markers</H1>
+<P>In some applications it is inconvenient to have every occurrence of a macro name outside a skip taken as the beginning of a call. In these cases ML/I can be placed in <I>warning mode</I> by defining some atom as a <I>warning marker</I>. If ML/I is in warning mode all macro calls must be preceded by a warning marker and all macro names not preceded by a warning marker are treated literally. If ML/I is not in warning mode, macro names are essentially reserved words and if they are used for any other purpose they must be enclosed in skips. It will be assumed in examples in the rest of this paper that ML/I is not in warning mode.
+<H1><A NAME="ToC_:10:"></A>
+Text Evaluation</H1>
+<P>The <I>environment</I> consists of all the constructions defined by the user, together with the system macros, which will be described later. The process of scanning a piece of text to expand macro calls and deal with skips and inserts is called <I>evaluating</I> the text. The text generated as a result of this evaluation is called the <I>value</I>. The value of a piece of text depends, of course, on the environment.
+<P>Constructions may be nested in any desired way. When ML/I encounters a macro call, it evaluates the replacement text in the same way as it evaluates the source text. The replacement text may itself contain macro calls and recursion is permitted. The arguments of macros are evaluated when they are inserted rather than when the call containing them is scanned. Thus they are &ldquo;called by name&rdquo; rather than &ldquo;called by value.&rdquo; This fact is useful if ML/I is generating assembly code as it is possible to examine the context in which the code is to be placed and generate optimal code accordingly.
+<H1><A NAME="ToC_:11:"></A>
+Macro Variables</H1>
+<P>ML/I contains some &ldquo;macro-time&rdquo; integer variables, i.e., variables operative during macro generation. There are facilities for the user to perform arithmetic on these variables and to insert their values into his text. There are two types of macro variables as follows.
+<P><I>Permanent variables.</I> These are called P1, P2, etc. They are reserved at the start of a program and remain in existence throughout. They have global scope.
+<P><I>Temporary variables.</I> These are called T1, T2, etc. Each time a user-defined macro is called, a number (defined by the user) of temporary variables is allocated. These are local to the current call. The first three temporary variables are initialized by ML/I in the following way:
+<UL CLASS=nomark>
+<LI><B>T1</B> contains the number of arguments.
+<LI><B>T2</B> contains the number of macro calls performed so far.
+<LI><B>T3</B> contains the current depth of nesting of macro calls.
+</UL>
+<P>The initial value of T2 is a number unique to the current call and is useful for generating unique labels. If the replacement text of a macro contains a label it is imperative that a different name be generated for the label each time the macro is called. This can be achieved by writing the label as:
+<CODE>LAB:T2.</CODE>&nbsp;<P>
+<P>(Remember that the colon is assumed to be an insert name in this and all subsequent examples.) A later example illustrates the use of this feature.
+<H1><A NAME="ToC_:12:"></A>
+Further Facilities for Inserts</H1>
+<P>It has been seen that arguments and macro variables may be inserted into text. This section describes the complete facilities offered by inserts.
+<P>The general form of the designation of an insert consists of a flag followed by a subscript expression. The subscript expression may consist simply of a positive integer, as in the previous examples, or it may be the name of a macro variable or an arithmetic expression involving macro variables and/or constants. Thus if T1 had its initial value then <SPAN class=var>AT1</SPAN> would reference the last argument and <SPAN class=var>AT1-1</SPAN> would reference the next to last argument. The following are the possible flags that can be used for inserts, together with a description of each:
+<DL CLASS=compact>
+<DT>A
+<DD>argument.
+<DT>D
+<DD>delimiter.
+<DT>WA, WD
+<DD>argument or delimiter in its written form. The argument or delimiter is not evaluated but is inserted literally.
+<DT>(null)
+<DD>the numerical veJue of the subscript expression is inserted.
+<DT>L
+<DD>macro label. This type of insert &ldquo;places&rdquo; a macro time label which may be the subject of a macro-time GO TO statement; it is a special type of insert in that it does not cause any output text to be generated, i.e., its value is null.
+</DL>
+<H1><A NAME="ToC_:13:"></A>
+Operation Macros</H1>
+<P>ML/I contains a number of built-in macros called <I>operation macros.</I> Operation macros are used for such purposes as defining new constructions, performing macro-time arithmetic and changing the position of scan (using the macro-time GO TO statement). The names of operation macros all begin with the letters &ldquo;<SPAN class=var>MC</SPAN>&rdquo; so that they may readily be differentiated from user-defined macros. An example of an operation macro is <SPAN class=var>MCDEF</SPAN>, which is used for defining macros. This has form:
+<SPAN class=syntax>MCDEF <I>argument<SUB>1</SUB></I> AS <I>argument<SUB>2</SUB></I> ;</SPAN>
+<P>The first argument must be in the form of a <I>structure representation,</I> which specifies the delimiter structure of the macro being defined. In the simplest case, where all the delimiters are fixed, a structure representation is specified by writing the delimiters in the order in which they are to occur. The macro name, which is regarded as delimiter number zero, comes first. The second argument of <SPAN class=var>MCDEF</SPAN> specifies the replacement text of the macro being defined. Thus if &ldquo;<SPAN class=var>TO</SPAN>&rdquo; and semicolon were chosen to delimit the ends of the two arguments of <SPAN class=var>MOVE</SPAN>, its definition would be written:
+<CODE>
+<BR>MCDEF&nbsp;MOVE&nbsp;TO&nbsp;;&nbsp;AS
+<BR>&lt;&nbsp;LAC&nbsp;:A1.
+<BR>&nbsp;&nbsp;DAC&nbsp;:A2.
+<BR>&gt;;
+<BR></CODE>&nbsp;<P>
+<P>and a call:
+<CODE>MOVE&nbsp;X&nbsp;TO&nbsp;TABLE&nbsp;+&nbsp;6;</CODE>&nbsp;<P>
+<P>would expand into:
+<CODE>
+<BR>&nbsp;&nbsp;LAC&nbsp;X
+<BR>&nbsp;&nbsp;DAC&nbsp;TABLE&nbsp;+&nbsp;6
+<BR></CODE>&nbsp;<P>
+<P>Note that the replacement text of <SPAN class=var>MOVE</SPAN> has been enclosed in literal brackets in the above definition. This is because all arguments to operation macros are evaluated before being processed. Assume that the literal brackets had been omitted. Then in evaluating the second argument of <SPAN class=var>MCDEF</SPAN>, ML/I would have tried to perform the inserts. This would have unfortunate results since the inserts should be performed when <SPAN class=var>MOVE</SPAN> is called, not when it is defined. In its correct form, with the literal brackets present, the evaluation of the argument leads to the literal brackets being deleted and the enclosed text being copied literally. This text then becomes the replacement text of the <SPAN class=var>MOVE</SPAN> macro. The reader is probably tempted to ask why operation macro arguments are not treated literally by the system in order to avoid the necessity of using literal brackets, but there are many examples where the dynamic element is vital.
+<H1><A NAME="ToC_:14:"></A>
+Structure Representations for More Complicated Cases</H1>
+<P>The exact details of how to write structure representations in the general case are to be found in the User's Manual and this paper will confine itself to a basic outline. There are certain reserved words in structure representations. Among these are: <SPAN class=var>WITH</SPAN>, <SPAN class=var>OPT</SPAN>, <SPAN class=var>OR</SPAN>, <SPAN class=var>ALL</SPAN>; and any atom consisting of the letter &ldquo;<SPAN class=var>N</SPAN>&rdquo; followed by an integer. (The names of reserved words can be changed dynamically by the user, if be desires.) &ldquo;<SPAN class=var>WITH</SPAN>&rdquo; is used to specify delimiters that consist of more than one atom. For example, if a delimiter consists of the atoms <SPAN class=var><I>A<SUB>1</SUB></I></SPAN>, <SPAN class=var><I>A<SUB>2</SUB></I></SPAN> .... , <SPAN class=var><I>A<SUB>k</SUB></I></SPAN>, then this is specified by:
+<SPAN class=syntax><I>A<SUB>1</SUB></I> WITH <I>A<SUB>2</SUB></I> WITH ... WITH <I>A<SUB>k</SUB></I></SPAN>
+<P>The remaining reserved words are used to specify branches and nodes of the delimiter structure. As has been seen, the purpose of a delimiter structure is to specify a successor or set of alternative successors for each delimiter, in a structure representation each specification of a delimiter is immediately followed by a specification of its successor. This successor may be defined in any of the following ways:
+<OL CLASS=alpha>
+<LI>If there is a single possible successor, as in the case of the delimiter of the <SPAN class=var>MOVE</SPAN> example, this is specified simply by writing its name. (It is convenient to imagine a special symbol &ldquo;null&rdquo; occurs at the end of each structure representation. Any delimiter with &ldquo;null&rdquo; as its successor is a closing delimiter.)
+<LI>If there are alternative successors, this is specified by writing:
+    <SPAN class=syntax>OPT <I>branch<SUB>1</SUB></I> OR <I>branch<SUB>2</SUB></I> OR <I>branch<SUB>n</SUB></I> ALL</SPAN>
+<BR>    A branch may be a single delimiter specification or a structure in itself. An example of the use of this facility is the following macro to convert fully parenthesized algebraic notation to Polish Prefix notation.
+    <CODE>MCDEF&nbsp;(&nbsp;OPT&nbsp;+&nbsp;OR&nbsp;-&nbsp;OR&nbsp;*&nbsp;OR&nbsp;/&nbsp;ALL&nbsp;)&nbsp;AS&nbsp;&lt;:D1.:A1.:A2.&gt;</CODE>&nbsp;<P>
+<BR>    Here the left parenthesis is the macro name. The replacement text consists of the first delimiter followed by the first argument followed by the second argument,
+<BR><LI>If a delimiter is at the end of a branch, its successor is normally taken as the successor of the occurrence of <SPAN class=var>ALL</SPAN>, corresponding to the branch. Thus in the above Polish Prefix example each of the alternative arithmetic operators has a right parenthesis as its successor. However, a delimiter at the end of a branch can be given a different successor by writing the name of a <I>node</I> at the end of a branch. A node is designated by the letter &ldquo;<SPAN class=var>N</SPAN>&rdquo; followed by a positive integer. The successor of the delimiter is then taken as the successor of the node, which is specified by writing the name of the node in front of some delimiter specification in the structure representation. The following example illustrates the use of nodes. Assume a macro called <SPAN class=var>MIN</SPAN> allows any number of arguments separated by commas and terminated by a semicolon. Its structure representation would be written:
+    <CODE>MIN&nbsp;N1&nbsp;OPT,&nbsp;N1&nbsp;OR;&nbsp;ALL.</CODE>&nbsp;<P>
+<BR>    This is interpreted thus. The successor of <SPAN class=var>MIN</SPAN> is either a comma or a semicolon. Node <SPAN class=var>N1</SPAN> is to be associated with these alternatives since <SPAN class=var>N1</SPAN> has been written before the specification of the alternatives. If a comma is found as a delimiter, its successors are the successors of <SPAN class=var>N1</SPAN>, namely either a comma or a semicolon. If a semicolon is found, its successor is the successor of <SPAN class=var>ALL</SPAN>, namely &ldquo;null.&rdquo;
+</OL>
+<H1><A NAME="ToC_:15:"></A>
+Use of Macro-Time Statements</H1>
+<P>In simple macros such as <SPAN class=var>MOVE</SPAN>, the replacement text is a fixed skeleton of code which is to replace each call. This is obviously not adequate for more sophisticated cases. Consider the IF macro used earlier as an example, which had alternative forms:
+<UL class=alpha>
+<LI><SPAN class=var>IF <I>argument<SUB>1</SUB></I> = <I>argument<SUB>2</SUB></I> THEN <I>argument<SUB>3</SUB></I> END</SPAN>
+<LI><SPAN class=var>IF <I>argument<SUB>1</SUB></I> = <I>argument<SUB>2</SUB></I> THEN <I>argument<SUB>3</SUB></I> ELSE <I>argument<SUB>4</SUB></I> END</SPAN>
+</UL>
+<P>Clearly the replacement text of <SPAN class=var>IF</SPAN> must be made to generate different code in the two cases. This can be done by using the macro-time GO TO statement, <SPAN class=var>MCGO</SPAN>, in its form:
+<SPAN class=syntax>MCGO <SPAN class=var><I>argument<SUB>1</SUB></I> UNLESS <I>argument<SUB>2</SUB></I> = <I>argument<SUB>3</SUB></I>;</SPAN></SPAN>
+<P>The definition of <SPAN class=var>IF</SPAN> is written as follows:
+<P><CODE>
+<BR>MCDEF&nbsp;IF&nbsp;=&nbsp;THEN&nbsp;OPT&nbsp;ELSE&nbsp;END&nbsp;OR&nbsp;END&nbsp;ALL&nbsp;AS
+<BR>&lt;&nbsp;&nbsp;LAC&nbsp;:A1&nbsp;&nbsp;&nbsp;<SPAN CLASS=MComment>/Load&nbsp;first&nbsp;argument.</SPAN>
+<BR>&nbsp;&nbsp;SAD&nbsp;:A2.&nbsp;&nbsp;&nbsp;<SPAN CLASS=MComment>/Skip&nbsp;if&nbsp;it&nbsp;differs&nbsp;from&nbsp;the&nbsp;second&nbsp;argument.</SPAN>
+<BR>&nbsp;&nbsp;SKP&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<SPAN CLASS=MComment>/Equal&nbsp;case:&nbsp;skip&nbsp;one&nbsp;instruction</SPAN>
+<BR>&nbsp;&nbsp;JMP&nbsp;XX:T2.&nbsp;<SPAN CLASS=MComment>/Unequal&nbsp;case:&nbsp;jump&nbsp;over&nbsp;inserted&nbsp;code.</SPAN>
+<BR>:A3.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<SPAN CLASS=MComment>/Inserted&nbsp;code.</SPAN>
+<BR>MCGO&nbsp;L1&nbsp;UNLESS&nbsp;:D3.&nbsp;=&nbsp;ELSE;
+<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<SPAN CLASS=MComment>/Macro-time&nbsp;jump&nbsp;if&nbsp;else&nbsp;clause&nbsp;is&nbsp;absent.</SPAN>
+<BR>&nbsp;&nbsp;JMP&nbsp;YY:T2.&nbsp;<SPAN CLASS=MComment>/Jump&nbsp;over&nbsp;else&nbsp;clause.</SPAN>
+<BR>XX&nbsp;:T2.,:A4.&nbsp;<SPAN CLASS=MComment>/Insert&nbsp;else&nbsp;clause.</SPAN>
+<BR>YY:T2.,MCGO&nbsp;L2;&nbsp;<SPAN CLASS=MComment>/Macro-time&nbsp;jump&nbsp;to&nbsp;end&nbsp;of&nbsp;replacement&nbsp;text.</SPAN>
+<BR>:L1.XX:T2.,:L2.&gt;;&nbsp;<SPAN CLASS=MComment>/Placing&nbsp;of&nbsp;macro-time&nbsp;labels.</SPAN>
+<BR></CODE>&nbsp;<P>
+<P>Note that The second argument of <SPAN class=var>MCGO</SPAN>, which is &ldquo;<SPAN class=var>:D3.</SPAN>&rdquo;, is evaluated before being compared with the character string &ldquo;<SPAN class=var>ELSE</SPAN>&rdquo;. This evaluation causes the text of the third delimiter to be inserted and to take part in the comparison. Note also the use of the initial value of T2 to generate unique labels. The following two successive calls of the <SPAN class=var>IF</SPAN> macro:
+<CODE>
+<BR>IF&nbsp;A&nbsp;=&nbsp;B&nbsp;THEN&nbsp;JMS&nbsp;SUB
+<BR>END
+<BR>IF&nbsp;PIG&nbsp;=&nbsp;DOG&nbsp;THEN&nbsp;LAC&nbsp;C
+<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;DAC&nbsp;D
+<BR>ELSE&nbsp;LAC&nbsp;Y
+<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;DAC&nbsp;Z
+<BR>END
+<BR></CODE>&nbsp;<P>
+<P>would generate the code:
+<CODE>
+<BR>&nbsp;&nbsp;LAC&nbsp;A&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<SPAN CLASS=MComment>/First&nbsp;call.</SPAN>
+<BR>&nbsp;&nbsp;SAD&nbsp;B
+<BR>&nbsp;&nbsp;SKP
+<BR>&nbsp;&nbsp;JMP&nbsp;XX1
+<BR>&nbsp;&nbsp;JMS&nbsp;SUB
+<BR>XX1,&nbsp;&nbsp;LAC&nbsp;PIG&nbsp;<SPAN CLASS=MComment>/Second&nbsp;call.</SPAN>
+<BR>&nbsp;&nbsp;SAD&nbsp;DOG
+<BR>&nbsp;&nbsp;SKP
+<BR>&nbsp;&nbsp;JMP&nbsp;XX2
+<BR>&nbsp;&nbsp;LAC&nbsp;C
+<BR>&nbsp;&nbsp;DAC&nbsp;D
+<BR>&nbsp;&nbsp;JMP&nbsp;YY2
+<BR>XX2,&nbsp;&nbsp;LAC&nbsp;Y
+<BR>&nbsp;&nbsp;DAC&nbsp;Z
+<BR>YY2,
+<BR></CODE>&nbsp;<P>
+<P>The two macro-time statements <SPAN class=var>MCSET</SPAN> (the macro time assignment statement) and <SPAN class=var>MCGO</SPAN> can be used to form macro time loops, which are useful in processing macros with a variable number of arguments. The following macro, which is useful in a number of applications, illustrates the macro-time loop. The macro, which has the composite name &ldquo;<SPAN class=var>INDEX (</SPAN>&rdquo;, successively compares its first argument with each succeeding argument until a match is found, and returns as its value the number of the matching argument.
+<CODE>
+<BR>MCDEF&nbsp;INDEX&nbsp;WITH&nbsp;(N1&nbsp;OPT,&nbsp;N1&nbsp;OR)&nbsp;ALL&nbsp;AS
+<BR>&lt;&nbsp;&nbsp;&nbsp;&nbsp;MCSET&nbsp;T2&nbsp;=&nbsp;2;
+<BR>:L2.&nbsp;MCGO&nbsp;L1&nbsp;IF&nbsp;:AT2.&nbsp;=&nbsp;:A1.;
+<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;MCSET&nbsp;T2&nbsp;=&nbsp;T2&nbsp;+&nbsp;1;
+<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;MCGO&nbsp;L2;
+<BR>:L1,&nbsp;:T2.&gt;;&nbsp;<SPAN CLASS=MComment>Insert&nbsp;value&nbsp;of&nbsp;T2.</SPAN>
+<BR></CODE>&nbsp;<P>
+<P>This macro can be used for switching. Assume it is desired to test the second delimiter of a macro and branch to macro-time label <SPAN class=var>L2</SPAN> if the delimiter is a plus sign, to <SPAN class=var>L3</SPAN> if it is a minus sign, and so on. Then the following statement achieves this:
+<CODE>MCGO&nbsp;L&nbsp;INDEX&nbsp;(:D2.,+,-,*,/);</CODE>&nbsp;<P>
+<H1><A NAME="ToC_:16:"></A>
+Scope of Definitions</H1>
+<P>New constructions may be defined at any time during text evaluation but, ML/I being a one-pass system, definitions only apply to text that comes after them. It is possible to redefine a construction and individual constructions may be deleted by redefining them to have a null effect. Constructions may be defined as local to a piece of replacement text or even local to the evaluation of an argument. It is possible to use a macro to set up the definition of another macro and this is useful in dealing with declarative statements. Thus <SPAN class=var>DECLARE</SPAN> could be a macro such that if, for example, the statement:
+<CODE>DECLARE&nbsp;X&nbsp;REAL</CODE>&nbsp;<P>
+<P>were encountered, then the <SPAN class=var>DECLARE</SPAN> macro would set up a definition of <SPAN class=var>X</SPAN> as a macro, which might, for instance, take the form:
+<CODE>MCDEFG&nbsp;X&nbsp;AS&nbsp;&lt;&nbsp;100&nbsp;MCSET&nbsp;P1&nbsp;=&nbsp;6&nbsp;;&nbsp;&gt;;</CODE>&nbsp;<P>
+<P>(<SPAN class=var>MCDEFG</SPAN> is the same as <SPAN class=var>MCDEF</SPAN> except that the definition is global rather than local to any containing macro.) This definition would cause each subsequent occurrence of <SPAN class=var>X</SPAN> to be replaced by <SPAN class=var>100</SPAN> and each call of <SPAN class=var>X</SPAN> would, as a side-effect, set the permanent variable P1 to value six. The side-effect could be used to convey the information that <SPAN class=var>X</SPAN> was of type &ldquo;real&rdquo;.
+<H1><A NAME="ToC_:17:"></A>
+Implementation</H1>
+<P>ML/I has been implemented on the PDP-7 and I.C.T. Atlas 2 computers. It occupies about three thousand words of storage. It is planned to write the logic of ML/I in a macro language so that, by suitably coding the basic macros and running the logical description through ML/I itself, it is possible to generate code for any machine. It is hoped that this technique will enable ML/I to be transferred to a new machine in about one man-month, even allowing for the multitude of unforeseen difficulties this kind of operation always involves.
+<P><B>RECEIVED JANUARY, 1967; REVISED MAY, 1967</B>
+<H1><A NAME="ToC_:18:"></A>
+REFERENCES</H1>
+<OL>
+<LI>FAP: reference manual. Form C28-6235, IBM Programming Sys. Publ., Poughkeepsie, N.Y., Sept. 1962.
+<LI>HALVERN, M.I. XPOP: a meta-language without metaphysics. Proc. AFIPS 1964 Fall Joint Comput. Conf., Vol. 26, pp. 5768.
+<LI>WILKES, M.V. An experiment with a self-compiling compiler for a simple list-processing language. <I>Annual Revue in Automatic Programming, Vol. 4.</I> Pergamon Press, Oxford, England, 1964.
+<LI>WAITE, W. M. A language-independent macro processor. <I>Comm. ACM 10,</I> 7 (July, 1967), 433-440.
+<LI>STRACHEY, C. A general purpose macrogenerator. <I>Comput. J. 8,</I> 3 (Oct. 1965), 225-241.
+<LI>MOOERs, C.N. TRAC, a procedure describing language for the reactive typewriter. <I>Comm. ACM 9,</I> 3 (Mar. 1966), 215-219.
+<LI>BROWN, P. J. ML/I user's Manual. University Math. Lab., Cambridge, England, July 1966.
+</OL>
+<HR>
+<P><IMG alt="This document validates as HTML 4.01 Strict" SRC="../images/valid-html401.png">
+<IMG alt="This document uses a validated CSS style-sheet" SRC="../images/ValidCSS.png">
+</BODY></HTML>

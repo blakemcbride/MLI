@@ -1,0 +1,37 @@
+Processing "sets18.ml1"
+Processing "macrotim.ml1"
+Output is directed to "macrotim.out"
+
+This is a MC-NOTE message from line 66 of source text
+
+DETECTED IN
+LINE 66 OF SOURCE TEXT
+
+
+
+A MC-NOTE within the macro NOTEST
+
+DETECTED IN
+LINE 2 OF MACRO NOTEST WITH ARGUMENTS
+1)     MCNOTE A MC-NOTE within an argument to <NOTEST>
+
+CALLED FROM
+LINES 71 TO 72 OF SOURCE TEXT
+
+
+
+A MC-NOTE within an argument to NOTEST
+
+DETECTED IN
+LINE 2 OF ARGUMENT 1 OF MACRO NOTEST EVALUATED IN
+LINE 2 OF MACRO NOTEST WITH ARGUMENTS
+1)     MCNOTE A MC-NOTE within an argument to <NOTEST>
+
+CALLED FROM
+LINES 71 TO 72 OF SOURCE TEXT
+
+
+
+No environment should be printed with this MC-NOTE
+
+Elapsed time: 0.010 seconds,  76 lines, 80 calls

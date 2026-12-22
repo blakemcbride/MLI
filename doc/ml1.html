@@ -1,0 +1,239 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN">
+<HTML>
+<HEAD>
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=ISO-8859-1">
+
+    <TITLE>ML/I macro processor</TITLE>
+    <LINK REL=STYLESHEET TYPE="text/css" HREF="style.css">
+    <meta name="keywords" content="ml1,ml-1,ML1,ML-1,ML/I,ml/i,ML-I,ml-i,mli,macro,text macro,macro processor,pre processor,macro-processor,pre-processor,text processing,programming language,STAGE2,M4,P. J. Brown,p. j. brown,P.J.Brown">
+    <meta name="description" content="Man page for the ML/I macro processor.">
+
+</HEAD>
+<BODY>
+<H2><A NAME="ToC_:1:"></A>
+NAME</H2>
+<P><B>ml1</B> - ML/I macro processor
+<H2><A NAME="ToC_:2:"></A>
+SYNOPSIS</H2>
+<P><SPAN class=var>ml1 [ -<I>option</I> | -o <I>outputfile</I> | <I>inputfile</I> ]...</SPAN>
+<H2><A NAME="ToC_:3:"></A>
+DESCRIPTION</H2>
+<P>ML/I is a general purpose macro processor which is intended as a tool to allow users to extend any existing programming language by incorporating new statements and other syntactic forms of their own choosing and in their own notation.
+<P>ML/I operates by scanning its input for macro constructions. While scanning, text not recognized as part of a macro construction is copied to the output. A macro construction is recognized by name (called the <I>opening delimiter</I>, then macro delimiters belonging internal to the recognized name are scanned for: <I>macro arguments</I> are the arbitrary text between recognized delimiters. Upon recognizing a <I>closing delimiter</I>, the macro is invoked with its arguments. The output of the invoked macro is then placed into the output stream.
+<P>The power of ML/I lies in the generality of this process: delimiter structures have the power of regular expressions, macro arguments can contain arbitrary macro calls, the replacement text of a macro definition is evaluated in the same manner as the source text that contained the macro call, except that the <I>name environment</I> of the replacement text includes the scanned arguments and delimiters.
+<P>Macro arguments are passed by name: the replacement text controls how and when arguments are evaluated and inserted. This means that argument evaluation can be context sensitive, and that macros can evaluate arguments in different, (possibly dynamically constructed) <I>name environments</I>, than the name environment containing the macro call that provided the argument.
+<P>ML/I permits very flexible macro names and delimiter constructions, it has powerful quoting and skipping mechanisms for dealing with source text such as comments and strings that must not be subject to macro replacement, and the very few reserved words in ML/I can be altered to avoid conflicts with constructions in source text.
+<P>This version of ML/I was bootstrapped using Bob Eager's C implementation. Bob's implementation contains some extensions (character variables, and bitwise <SPAN CLASS=Underline>and</SPAN> and <SPAN CLASS=Underline>or</SPAN> arithmetic operators,) but it is otherwise fairly compatible with this one. I believe that this implementation is slightly faster than Bob's.
+<P>I have made this implementation because Bob is not prepared to release his to the general public, and because his release is hand-coded in C that is conditionally adapted to different C compilers. Bob's extensions have been made to that C source, thereby orphaning them from the original L source code.
+<P>This release is derived from an <I>L-map</I> of P.J. Brown's original <I>L</I> language to vanilla ANSI C. Thus this implementation preserves ML/I's portability through the use of the <I>L-map</I>, as intended by P.J. Brown.
+<P>This document forms an Appendix to the <A HREF="UserMan.html">ML/I User's Manual</A>. It describes an implementation of ML/I which is portable to most modern computers that support the execution of programs written in ANSI C.
+<H2><A NAME="ToC_:4:"></A>
+1. RESTRICTIONS AND ADDITIONS</H2>
+<P>This implementation of ML/I contains all the features described in the ML/I User's Manual.
+<P>Note: The user's manual of June 1967 is obsolete: This version of ML/I differs from that described in the User's manual in two ways:
+<OL>
+<LI> The NEC operation macro <B>MCSTOP</B> <I>delimiter-structure</I> defines a delimiter, that if it is encountered in a piece of text within the delimiters of some other construction, an error is produced. Stops defined in this way can limit the degree to which unmatched constructions can &ldquo;run away&rdquo;.
+<BR><LI> The closing delimiter of macros is now newline, (<B>NL</B> in structure descriptions,) instead of semicolon.
+<BR><LI> A layout keyword <B>SL</B> is added referring to an imaginary &ldquo;start of line&rdquo; token that can be inserted at the beginning of every input line, under the control of system variable S1.
+</OL>
+<H2><A NAME="ToC_:5:"></A>
+2. OPERATING INSTRUCTIONS AND I/O</H2>
+<P>Command line options:
+<DL>
+<DT> <SPAN class=var>-v</SPAN>
+<DD>Print the version number of this implementation of ML/I.
+<DT> <SPAN class=var>-h</SPAN>
+<DD>Print a synopsis of the command line syntax.
+<DT><SPAN class=var>-w <I>n</I></SPAN>
+<DD>Set the amount of workspace available to ML/I to <I>n</I> words. Each word can hold one character, or one integer. The workspace holds macro definitions, partially processed text, and internal data structures. The default workspace size is 32768. This is adequate for a very complex macro environment, for example the L-map that translates ML/I from &ldquo;L&rdquo; to ANSI C.
+<DT><SPAN class=var>-bo</SPAN>
+<DD>Write output files in &ldquo;binary&rdquo; mode. This means that even on PC systems and others that have a line ending which is different from a single line-feed character, ML/I will produce output with line endings of just one line-feed character. This can be useful when ML/I, running say, under Windows, is processing an input file which contains UNIX line endings, and it is desired that the output not contain the carriage return, line-feed sequence which is the standard line ending on Windows.
+<DT><SPAN class=var>-d <I>file</I></SPAN>
+<DD>Debugging output is directed towards <I>file</I>. By default, this is the standard error stream (usually the user's terminal). The file name <SPAN class=var>&ldquo;-&rdquo;</SPAN> stands for the standard error stream.
+<DT><SPAN class=var>-o <I>file</I></SPAN>
+<DD>Add <I>file</I> to the list of selectable output files. Up to <I>N</I> output files may be specified, where <I>N</I> is the number of bits in a standard integer on the machine executing ML/I.
+<BR>    If no output files are specified, one doutput stream directed to standard output is used.
+<BR>    The file name <SPAN class=var>&ldquo;-&rdquo;</SPAN> refers to standard output. Output files are selected by setting a bit corresponding to the index of the output file on the command line in permanent variable S21.
+</DL>
+<P>All arguments longer than one character and not beginning with <SPAN class=var>&ldquo;-&rdquo;</SPAN>, or &ldquo;-&rdquo; when not preceded by <SPAN class=var>-o</SPAN> or <SPAN class=var>-d</SPAN>, specify an input file; The maximum number of input files is 64. If no input file is specified, the standard input is used. The name &ldquo;-&rdquo; refers to the standard input.
+<P>Input may be read from any one of the input streams; the value of permanent variable S10 is an index into the list of input files (starting with index 1). If ML/I reaches the end of an input file, it automatically will proceed to the next unopened input file, unless directed otherwise by the setting of S10.
+<P>Input files are not opened until ML/I attempts to read data from them.
+<P>There is no restriction on the length of an input line.
+<P>There is no restriction on the length of an output line.
+<H2><A NAME="ToC_:6:"></A>
+3. CHARACTER SET</H2>
+<P>The character set used by ML/I is 8-bit ASCII (codes from 0 to 255 decimal).
+<H2><A NAME="ToC_:7:"></A>
+4. ERROR MESSAGES</H2>
+<P>Error messages are output to the debugging file. This defaults to the standard error output (usually the user's terminal).
+<P>The number 2<I>N</I>, referenced in Chapter 6 of the User's Manual (the maximum number of
+characters inserted into an error message without truncation)
+is 80.
+<P>The error character is question mark <SPAN class=var>&ldquo;?&rdquo;</SPAN>, however it is never inserted, as all character codes are accepted.
+<P>A count of processing errors is maintained in system variable S5. At the end of a macro process, ML/I checks this value; if it is nonzero, ML/I sets the shell exit status to &ldquo;EXIT_FAILURE&rdquo;, otherwise it is set to &ldquo;EXIT_SUCCESS&rdquo;. This allows shell scripts to detect the success (or otherwise) of an ML/I macro process.
+<P>An output line limit can be placed on debugging file output, to terminate excessive output from a macro process that has gone badly wrong. The limit is enabled by setting system variable S12 to an non-zero value specifying the maximum number of debug output lines.
+<P>All files are opened when ML/I makes its first attempt is made to read or write to the file. Failure to open any file causes an appropriate message to be produced, and ML/I immediately exits.
+<P>The following run-time messages are produced by this implementation.
+<DL>
+<DT>Message
+<DD><SPAN class=var>Exceeded error output line quota (<I>N</I>) specified in S12.</SPAN>
+<DT>Description
+<DD>The value of S12 (the quota of lines allowed to the debugging file) has been exceeded.
+<DT>System Action
+<DD>The current process is aborted.
+</DL>
+<DL>
+<DT>Message
+<DD><SPAN class=var>Illegal value of S10, viz: <I>N</I></SPAN>
+<DT>Description
+<DD>S10 has been set to the value <I>N</I>, which is either outside the range 1 to <I>M</I>, or 101 to 100+<I>M</I>, where <I>M</I> is the number of input files on the command line. This error may be caused by S23 (the revert stream) being set to an illegal value, and end of file then being reached on another input stream.
+<DT>System Action
+<DD>The current process is aborted.
+</DL>
+<DL>
+<DT>Message
+<DD><SPAN class=var>Illegal value of S21 (<I>hex number</I>) and/or S22 (<I>N</I>) selects nonexistent output file <I>N</I>.</SPAN>
+<DT>Description
+<DD>S21 contains a 1-bit in position <I>N</I>, or
+    S22 has a value <I>N</I> which does not correspond to the
+    range 1 to <I>M</I>, where <I>M</I> is the number of output files on the command line.
+<DT>System Action
+<DD>The current process is aborted.
+</DL>
+<DL>
+<DT>Message
+<DD><SPAN class=var>Cannot open file &ldquo;<I>filename</I>&rdquo; for <I>[input | output]</I>: <I>system error message</I></SPAN>
+<DT>Description
+<DD>ML/I cannot open the file <I>filename</I>. The <I>system error message</I> may shed light on the reason for the failure.
+<DT>System Action
+<DD>The current process is aborted.
+</DL>
+<DL>
+<DT>Message
+<DD><SPAN class=var>Cannot rewind file &ldquo;<I>filename</I>&rdquo;: <I>system error message</I></SPAN>
+<DT>Description
+<DD>ML/I cannot reposition the specified input stream, following the setting of S10 to a value greater than 100. The <I>system error message</I> may shed light on the reason for the failure.
+<DT>System Action
+<DD>The current process is aborted.
+</DL>
+<DL>
+<DT>Message
+<DD><SPAN class=var>Error writing to file &ldquo;<I>filename</I>&rdquo;: <I>system error message</I></SPAN>
+<DT>Description
+<DD>An error has occurred while writing to the file indicated by <I>filename</I>. The <I>system error message</I> may shed light on the reason for the failure.
+<DT>System Action
+<DD>The current process is aborted.
+</DL>
+<DL>
+<DT>Message
+<DD><SPAN class=var>Elapsed time: S seconds, N lines, M calls</SPAN>
+<DT>Description
+<DD>This messgage may appear at the end of a macro process, depending on the setting of S18.
+<DT>System Action
+<DD>None: the current macro process has already ended.
+</DL>
+<DL>
+<DT>Message
+<DD><SPAN class=var>[Re-]Processing &ldquo;<I>filename</I>&rdquo;</SPAN>
+<DT>Description
+<DD>Indicates that a file stream has been successfully opened for input, or rewound.
+<DT>System Action
+<DD>Processing continues with the input text in <I>filename</I>.
+</DL>
+<DL>
+<DT>Message
+<DD><SPAN class=var>[Error ]Output is directed to &ldquo;<I>filename</I>&rdquo;</SPAN>
+<DT>Description
+<DD>Indicates that a file stream has been successfully opened for output.
+<DT>System Action
+<DD>Processing continues with the output being directed to <I>filename</I>.
+</DL>
+<H2><A NAME="ToC_:8:"></A>
+5. INTEGER CALCULATIONS</H2>
+<P>The initial environment contains ten permanent variables, all set to zero. All integers in, or derived from, macro expressions must fit in a signed standard size integer for the machine running ML/I.
+<P>This is usually 2<SUP>31</SUP>-1, but it may be 2<SUP>15</SUP>-1, or 2<SUP>63</SUP>-1.
+<P>Overflow is not detected, except in the case of division by zero, and its effect is undefined.
+<H2><A NAME="ToC_:9:"></A>
+6. LAYOUT KEYWORDS</H2>
+<P>The following are the layout keywords for this implementation.
+<DL>
+<DT>SPACE
+<DD>meaning a space.
+<DT>NL
+<DD>meaning a newline.
+<DT>TAB
+<DD>meaning a tab.
+<DT>SL
+<DD>meaning the imaginary startline character.
+<DT>SPACES
+<DD>meaning a sequence of one or more spaces.
+</DL>
+<H2><A NAME="ToC_:10:"></A>
+7. S-VARIABLES</H2>
+<P>There are 24 system variables. S1 to S9 are independent of the implementation. They are used to control and monitor ML/I itself. S10 to S23 are implementation dependent, and are used to control input/output, etc.
+<DL>
+<DT>S1
+<DD>If S1 is one, the imaginary startline character is inserted on input. If S1 is zero, no startlines are inserted; this is the initial setting.
+<DT>S2
+<DD>The current source text line number is held in S2; it may be changed at any time.
+<DT>S3
+<DD>If S3 is one, the error message normally generated if a warning marker is not followed by a macro name is suppressed. If S3 is zero (the initial value), the message is produced.
+<DT>S4
+<DD>If S4 is one, the context print-out normally given after a call of MCNOTE is suppressed. If S4 is zero, the context print-out is given; this is the initial setting.
+<DT>S5
+<DD>Count of processing errors.
+<DT>S6
+<DD>If the value of S6 corresponds to the character code for a valid character, then that character is treated as if it were a letter for the purposes of constructing atoms. This means that it is possible to have a single, specified, non-alphanumeric character as part of an atom. The initial value of S6 is -1, so this feature is disabled by default.
+<BR>    Note that it is the value of S6 at the time the character is scanned that is important, so it is not possible to define macros containing different characters defined by S6; at scan time only the one containing the character corresponding to the current value of S6 would be handled correctly.
+<DT>S7 to S9
+<DD>Not currently used.
+<DT>S10
+<DD>Controls input selection; a value of zero forces end of all input. Values between 1 and the number of input files on the command line select the appropriate input stream; values greater than 100 cause stream 100-n to be rewound and selected; other values cause an error. The initial value of S10 is 1.
+<BR>    If S10 is set to zero, ML/I treats this as &ldquo;end of file&rdquo; and ceases processing. If S10 is set to any illegal value (negative, greater than the number of input files provided on the command line, then the process is aborted.
+<BR>    If a change of input stream is made by setting S10, and S23 has the value 0, the original value of S10 is copied into S23. This stream index in S23 is called the <I>revert stream</I>. Any attempt to read from this stream again will cause ML/I to carry on where it left off.
+<BR>    When the end of an input stream is reached, ML/I checks to see if it is the current revert stream. If it is <SPAN CLASS=Underline>not</SPAN>, ML/I reverts input to the revert stream, and processing continues. If the just ended stream <SPAN CLASS=Underline>is</SPAN> the current revert stream, then ML/I looks for an unopened input stream with the smallest index greater than the just the ended stream. If one is found ML/I continues processing with that stream, othewise the macro process is terminated.
+<DT>S11
+<DD>Not currently used.
+<DT>S12
+<DD>Contains the quota of lines on the debugging file. It is initially 0, meaning no quota is set. ML/I outputs a line to the debugging file (whether via an error message or a MCNOTE) it increases an internal counter by one. If that counter ever exceeds S12, the macro  process is aborted. The user can change the value of S12 at any time.
+<DT>S13 to S17
+<DD>Not currently used.
+<DT>S18
+<DD>If bit 0 (the number 1) 0 in S18 is nonzero at the end of a process, a list is printed to the debug stream of all currently defined constructions.
+<BR>    If bit 1 (the number 2) in S18 is nonzero at the end of a  process, processing statistics are printed.
+<BR>    Both of these  items are not subject to the quota of lines imposed by S12).
+<DT>S19
+<DD>Contains the current line number of the output text. It may be changed if desired. There is only one output line counter, and it starts at zero, incrementing once for every newline that is emitted.
+<BR>    The incrementation takes place just once, even if zero or more than one output file is selected in S21.
+<DT>S20
+<DD>Currently not used.
+<DT>S21
+<DD>The value of S21 controls the selection of output streams.
+<BR>    Output may be directed to any combination of the listed output streams, including none at all.
+<BR>    Each bit in S21 selects an output stream if its bit value is present. Bit value 2<SUP><I>i</I>-1</SUP> selects output stream <I>i</I>.
+<DT>S22
+<BR><DD>A nonzero value in S22 also selects output stream 2, just as if the bit value 2 (2<SUP><I>2</I>-1</SUP>) were present in S21. This is for backwards compatibility with other implementaions of ML/I.
+<DT>S23
+<DD>Contains the current revert stream index.
+<DT>S24
+<DD>Contains a single bit flag for each of the output streams; the bit value 2<SUP><I>i</I>-1</SUP> corresponds to output stream <I>i</I>.
+<BR>    If the bit value 2<SUP><I>i</I>-1</SUP> exists in S24, it indicates that the stream <I>i</I> is at the start of a line. All output streams are set to be at the start of a line when they are opened.
+<BR>    S24 can be tested in macros to suppress the output of extra newlines.
+</DL>
+<H2><A NAME="ToC_:11:"></A>
+SEE ALSO</H2>
+<OL>
+<LI><A HREF="UserMan.html">ML/I User's Manual</A>, P.J. Brown, University of Kent.
+<LI><A HREF="TheMLIMacroProcessor.html">The ML/I Macro Processor</A>, P. J. Brown, University Mathematical Laboratory, Cambridge, England, <I>Comm. of the ACM</I>, Vol. 10, No. 10, October 1967.
+<LI>A Simple Introductory Guide to ML/I, P.J. Brown, University of Kent.
+</OL>
+<H2><A NAME="ToC_:12:"></A>
+ACKNOWLEGEMENTS</H2>
+<UL>
+<LI>Hendrik Boom Jr., who introduced me to ML/I, and allowed me to participate in his L-map of ML/I to IBM 360 assembly language in 1971. He thereby not only gave me ML/I, but also infected me with a passion for compiler writing, and exposed me to a culture of program portability, and program self-checking that has remained with me since then.
+<LI>Bob Eager, who kindly provided his personal implementation of ML/I, and some original documentation. I used his implementation as the bootstrap processor for this one.
+</UL>
+<HR>
+<P><IMG alt="This document validates as HTML 4.01 Strict" SRC="../images/valid-html401.png">
+<IMG alt="This document uses a validated CSS style-sheet" SRC="../images/ValidCSS.png">
+</BODY></HTML>

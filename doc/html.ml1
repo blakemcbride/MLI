@@ -1,0 +1,243 @@
+MCSKIP © NL
+©«»“”¬¿¢¦
+© Limit error lines:
+MCSET S12=180
+© Enable end-of-process statistics message.
+MCSET S18=2
+© Counter for TOC entries
+MCSET P9=0
+© Pass counter
+MCSET P8=1
+© Toc required
+MCSET P7=1
+© TOC level limit
+MCSET P6=3
+© Basic environment
+MCSKIP MT,«»
+MCSKIP T,¿¿
+MCINS U,¬.
+MCINS P,¢.
+MCSKIP MDT,<>
+©
+©
+©
+MCDEF SL WITHS NL AS <P>
+MCDEF b WITH{} AS «<B>¬A1.</B>»
+MCDEF i WITH{} AS «<I>¬A1.</I>»
+MCDEF tt WITH{} AS «<TT>¬A1.</TT>»
+MCDEF ttq WITH{} SSAS «tt{¬WB1.}»
+MCDEF u WITH{} AS «<SPAN CLASS=Underline>¬A1.</SPAN>»
+MCDEF " " SSAS ««&ldquo;»¬B1.«&rdquo;»»
+©
+© Delimiter structure for a simple tag with one argument.
+MCDEF «0name WITH {}» AS «¬A1. WITHS { }»
+© Macro definition of a simple tag with one argument.
+MCDEF «0def WITH {}» AS ©
+««¿<¿»¬A1.«¿>¿¬A1.¿</¿»¬A1.«¿>¿»»
+©
+© Delimiter structure for a simple tag with two arguments.
+MCDEF «2name WITH {}» AS «¬A1. WITHS { , }»
+©
+© Delimiter structure for a tag with HTML tag parameters
+© and one argument.
+MCDEF «1name WITH {}» AS ©
+«OPT ¬A1. WITHS { OR ¬A1. WITH : WITH : { ALL }»
+© Macro definition for a tag with HTML tag parameters
+© and one argument.
+MCDEF «1def WITH {}» AS ©
+««¿<¿»¬A1.«¿¿»«MCGO LT1
+¬L2.MCSKIP DT,¿""¿
+ ¬A1.¬L1.¿>¿¢AT1.¿<¿/»¬A1.«¿>¿»»
+MCDEF «1defa WITH {}» AS ©
+««¿<¿»¬A1.«¿¿»«MCGO LT1
+¬L2. 1defa1{¬A1.}¬L1.¿>¿¬AT1.¿<¿/»¬A1.«¿>¿»»
+MCDEF «1defa1 WITH {}» AS ©
+«MCSKIP DT,¿""¿
+¬A1.»
+MCDEF «1def2 WITH {,}» AS ©
+««¿<¿»¬A1.«¿¿»«MCGO LT1
+¬L2.MCSKIP DT,¿""¿
+ ¬A1.¬L1.¿>¿¢AT1.¿<¿/»¬A2.«¿>¿»»
+©
+© Delimiter structure for a tag with HTML tag parameters
+© and one or more arguments.
+MCDEF «9name WITH {}» AS ©
+«OPT ¬A1. WITHS { OR ¬A1. WITH : WITH : { ALL N1 OPT | N1 OR } ALL»
+© Macro definition for a tag with HTML tag parameters
+© and one argument.
+MCDEF «9def WITH {,}» AS ©
+««¿<¿»¬A1.«¿¿»«MCSET T3=1
+MCGO L1 UNLESS¬WD1.=::
+MCSKIP DT,¿""¿
+ ¬A1.MCSET T3=2
+¬L1.¿>¿¬L10.¿<¿»¬A2.«¿>¿¢AT3.¿</¿»¬A2.«¿>¿MCSET T3=T3+1
+MCGO L10 UNLESS T3 GR T1
+¿<¿/»¬A1.«¿>¿»»
+©
+© Definition of a head tag with parameters.
+MCDEF «1headdef WITH {}» AS ©
+««MCSET P9=P9+1
+¿<H¿»¬A1.«¿¿»«MCGO LT1
+¬L2.MCSKIP DT,¿""¿
+ ¬A1.¬L1.¿>¿MCGO L4 IF »¬A1.« GR P6
+MCGO L5 IF P8 GR 1
+MCDEFG 0Toc¬P9. AS «¿¿»¬WAT1.«¿¿»
+¬L5.¿<A NAME="ToC_:¿¬P9.¿:"></A>¿¬L4.
+¢AT1.¿<¿/H»¬A1.«¿>¿»»
+©
+©
+MCDEF 1name{begin} AS ©
+«MCGO LT1
+¬L2.MCDEF «0toc» AS «MCGO LP8
+¬L1.MCSET P7=0
+MCSET S21=1
+¬L2.»
+MCDEF «1toc» AS «MCGO LP8
+¬L1.MCSET P7=1
+MCSET S21=0
+¬L2.»
+MCDEF «0Discard» AS ¬A1.
+¬L1.¿<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN">
+<HTML>
+<HEAD>
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=ISO-8859-1">
+¿MCSKIP «SL WITHS NL»
+¬AT1.
+</HEAD>
+<BODY>»
+©
+© Prepare for 2nd pass if TOC is required.
+MCDEF «end WITHS{WITH}» AS «</BODY></HTML>MCGO LP7
+¬L1.MCGO L0 IF P8 GR 1
+MCSET P8=P8+1
+MCSET S10=S10+100
+MCSET S21=1
+MCSET P10=P9
+MCSET P9=0
+»
+©
+©
+MCDEF «toc WITHS{WITH}» AS © 
+«MCGO LP8
+¬L1.MCGO L0 IF P7=0
+¬L2.MCSET T3=1
+<DIV class=TOC>
+<HR>
+<H1>Table of Contents</H1>
+<UL class=TOC>
+¬L3.MCGO L4 IF T3 GR P10
+MCDEF «0Temp» AS 0Toc¬T3.
+MCGO L5 IF 0Temp = ¿0Toc¿¬T3.
+¿<LI class=TOC><A HREF="#ToC_:¿¬T3.¿:">¿0Temp¿</A>¿
+¬L5.MCSET T3 = T3+1
+MCGO L3
+¬L4.</UL><HR></DIV>
+»
+©
+MCDEF 0name{css} AS ©
+«¿<LINK REL=STYLESHEET TYPE="text/css" HREF="¿¬A1.¿">¿»
+©
+MCDEF 2name{meta} AS ©
+«¿<meta name="¿¬A1.¿" content="¿¬A2.¿">¿»
+MCDEF 0name{title} AS 0def{TITLE}
+MCDEF 1name{head1} AS 1headdef{1}
+MCDEF 1name{head2} AS 1headdef{2}
+MCDEF 1name{head3} AS 1headdef{3}
+MCDEF 1name{head4} AS 1headdef{4}
+MCDEF 1name{head5} AS 1headdef{5}
+MCDEF 1name{head6} AS 1headdef{6}
+MCDEF 1name{var} AS 1def2{SPAN class=var,SPAN}
+MCDEF 1name{syntax} AS 1def2{SPAN class=syntax,SPAN}
+MCDEF 1name{varq} SSAS ©
+«¿<SPAN class=var¿MCGO LT1
+¬L2.MCSKIP DT,¿""¿
+ ¬A1.¬L1.¿>¿¢WBT1.</SPAN>»
+MCDEF ttq WITH{} SSAS «tt{¬WB1.}»
+MCDEF 2name{span} AS «¿<SPAN CLASS=¿¬A1.¿>¿¬A2.¿</SPAN>¿»
+©
+MCDEF 1name{target} AS ©
+«¿<A NAME="¿0ref{¬A1.}¿">¿¬AT1.¿</A>¿»
+MCDEF 1name{tref} AS ©
+«¿<A HREF="#¿0ref{¬A1.}¿">¿¬AT1.¿</A>¿»
+MCDEF 1name{href} AS ©
+«¿<A HREF="¿¬A1.¿">¿¬AT1.¿</A>¿»
+©
+MCDEF 0name{sub} AS 0def{SUB}
+MCDEF 0name{_ WITH sub} AS 0def{SUB}
+MCDEF 0name{sup} AS 0def{SUP}
+MCDEF 0name{_ WITH sup} AS 0def{SUP}
+MCDEF 0name{big} AS 0def{BIG}
+MCDEF 0name{small} AS 0def{SMALL}
+©
+MCDEF 0name{center} AS «<DIV CLASS=Center>¬A1.</DIV>»
+MCDEF 0name{cp} AS «<P ALIGN=CENTER>¬A1.</P>»
+©
+MCDEF 1name{ol} AS ©
+«MCDEF «SL WITHS NL» AS <BR>
+MCDEF «SL WITHS -» AS <LI>
+»1defa{OL}
+©
+MCDEF 1name{ul} AS ©
+«MCDEF «SL WITHS NL» AS <BR>
+MCDEF «SL WITHS -» AS <LI>
+»1defa{UL}
+©
+MCDEF 1name{dl} AS ©
+«MCDEF «SL WITHS NL» AS <BR>
+MCDEF «SL WITHS -» AS <DT>
+MCDEF «SL WITHS :» AS <DD>
+»1defa{DL}
+©
+MCDEF 0name{code} AS ©
+«MCDEF «SL» AS <BR>
+MCDEF «SPACE» AS ««&nbsp;»»
+<CODE>¬B1.</CODE> <P>»
+©
+MCDEF 1name{div} AS 1def{DIV}
+MCDEF 0name{blockquote} AS 0def{BLOCKQUOTE}
+MCDEF 0name{codeblock} AS 0def{CODE}
+MCDEF 0name{codeq} SSAS «codeblock{¬WB1.}»
+MCDEF 0name{pre} AS «<PRE>¬B1.</PRE>»
+MCDEF 0name{prewarn} AS ©
+«MCWARN«¢»
+<PRE>¬B1.</PRE>»
+MCDEF 0name{preq} SSAS «<PRE>¬WB1.</PRE>»
+MCDEF 0name{q} SSAS «¬WB1.»
+MCDEF 0name{nobr} AS 0def{NOBR}
+MCDEF 1name{table} AS 1def{TABLE}
+MCDEF 1name{th} AS 1def{TH}
+MCDEF 9name{thr} AS 9def{TR,TH}
+MCDEF 1name{tr} AS 1def{TR}
+MCDEF 1name{td} AS 1def{TD}
+MCDEF 9name{tdr} AS 9def{TR,TD}
+MCDEF 1name{img} AS ©
+«¿<IMG¿MCGO LT1
+¬L2.MCDEF ¿"¿ AS «¿"¿»
+ ¬A1.¬L1. ¿SRC="¿¢AT1.¿">¿»
+©
+MCDEF & AS ««&amp;»» 
+MCDEF «&WITH&» AS ««&»» 
+MCDEF ¿&WITH<¿ AS ««&lt;»» 
+MCDEF ¿&WITH{¿ AS «¿{¿» 
+MCDEF ¿&WITH}¿ AS «¿}¿» 
+MCDEF ¿< WITH SPACES¿ AS ««&lt;»MCSUB(¬WD0.,2,0)» 
+MCDEF ¿>¿ AS ««&gt;»» 
+MCDEF ¿&WITH_¿ AS ««&nbsp;»» 
+©
+© Convert html text string to a reference string.
+MCDEF «0ref WITHS {}» AS ©
+«MCDEF «7Temp» AS ¬A1.
+MCNOTE 0ref-1 7Temp
+MCSKIP M,«<>»
+MCNOTE 0ref-2 7Temp
+MCDEF «OPT SPACES OR TAB OR NL ALL» AS ¿¿_¿¿
+MCDEF «&;»AS ¿¿-¿¿
+MCDEF ¿OPT~OR@OR#OR$OR%OR^OR*OR(OR)OR+OR=OR{OR}OR[OR]OR|OR\OR"OR'OR;OR>OR?OR,OR.OR/OR`ALL¿ SSAS ¿¿:¿¿
+MCNOTE 0ref-3 7Temp
+¿ref_¿7Temp»
+©
+©
+© Disable output on pass 1 if TOC is required:
+MCSET S21=1-P7
+© Enable Startline insertion.
+MCSET S1=1

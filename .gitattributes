@@ -1,0 +1,7 @@
+# Store every file byte for byte. The tests depend on exact whitespace and
+# line endings, and src/Lmap.ml1 is Latin-1 rather than UTF-8.
+* -text
+
+src/miLogic.c linguist-generated
+src/miData.h  linguist-generated
+doc/**        linguist-documentation

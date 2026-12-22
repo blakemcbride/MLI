@@ -1,0 +1,17 @@
+ML/I test -- STRINGS
+Tests string-variables,creating,setting and inserting
+MCCVAR
+MCCVAR A
+MCCVAR 10000,-2
+MCCVAR 0,10
+MCCVAR 10,10
+123 SB 123
+MCCVAR 12,12
+MCCVAR 13,10
+123 SB 123
+ SB 
+MCCVAR 20,10
+ SB 
+ SB 
+123456 SB 123456
+123 SB 123

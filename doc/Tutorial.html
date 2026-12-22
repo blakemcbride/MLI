@@ -1,0 +1,192 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN">
+<HTML>
+<HEAD>
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=ISO-8859-1">
+
+    <TITLE>A Brief Tutorial on the ML1 macro processor</TITLE>
+    <LINK REL=STYLESHEET TYPE="text/css" HREF="style.css">
+    <meta name="keywords" content="ml1,ml-1,ML1,ML-1,ML/I,ml/i,ML-I,ml-i,mli,macro,text macro,macro processor,pre processor,macro-processor,pre-processor,text processing,programming language,STAGE2,M4,P. J. Brown,p. j. brown,P.J.Brown">
+    <meta name="description" content="A tutorial description of the ML/I macro processor.">
+
+</HEAD>
+<BODY>
+<DIV class=TOC>
+<HR>
+<H1>Table of Contents</H1>
+<UL class=TOC>
+<LI class=TOC><A HREF="#ToC_:1:">Introduction</A>
+<LI class=TOC><A HREF="#ToC_:2:">What is ML/I</A>
+<LI class=TOC><A HREF="#ToC_:3:">When to use ML/I</A>
+<LI class=TOC><A HREF="#ToC_:4:">How to start ML/I</A>
+<LI class=TOC><A HREF="#ToC_:5:">Basic operations</A>
+<LI class=TOC><A HREF="#ToC_:6:">Copying text</A>
+<LI class=TOC><A HREF="#ToC_:7:">What is an &ldquo;atom&rdquo;</A>
+<LI class=TOC><A HREF="#ToC_:8:">What is a &ldquo;delimiter&rdquo;</A>
+<LI class=TOC><A HREF="#ToC_:9:">A very simple macro</A>
+<LI class=TOC><A HREF="#ToC_:10:">A macro with arguments</A>
+<LI class=TOC><A HREF="#ToC_:11:">How ML/I processes text</A>
+<LI class=TOC><A HREF="#ToC_:12:">Macros</A>
+<LI class=TOC><A HREF="#ToC_:13:">Inserts</A>
+<LI class=TOC><A HREF="#ToC_:14:">Skips</A>
+<LI class=TOC><A HREF="#ToC_:15:">Warning Markers</A>
+<LI class=TOC><A HREF="#ToC_:16:">Stops</A>
+<LI class=TOC><A HREF="#ToC_:17:">Macro computation</A>
+<LI class=TOC><A HREF="#ToC_:18:">MCSET</A>
+<LI class=TOC><A HREF="#ToC_:19:">MCGO</A>
+<LI class=TOC><A HREF="#ToC_:20:">More complex delimiter structures</A>
+<LI class=TOC><A HREF="#ToC_:21:">Scope of definitions</A>
+<LI class=TOC><A HREF="#ToC_:22:">Summary of built-in macros</A>
+</UL><HR></DIV>
+
+<H1><A NAME="ToC_:1:"></A>
+Introduction</H1>
+<P>This tutorial is meant to illustrate the basics of ML/I with a minimum of explanation. Look for details in the <A HREF="UserMan.html">ML/I User's Manual</A>.
+<H2><A NAME="ToC_:2:"></A>
+What is ML/I</H2>
+<P>ML/I is a macro processor. It processes an input text stream by scanning it for <I>macro constructions</I>. Any text not recognized as a macro construction is copied verbatim to an output stream. A recognized macro construction is not copied, it is replaced by a <I>replacement text</I>, which is constructed from the definition of the macro construction.
+<H2><A NAME="ToC_:3:"></A>
+When to use ML/I</H2>
+<P>ML/I is a very general and powerful macro processor. It can be used for a lot of systematic text editing tasks, but in a rich computing world where a lot of text processing tools exist, it has its special place of strength, and it has weaknesses too.
+ML/I is especially suited to processing text:
+<OL>
+<LI>Where macro constructions begin with a distinctive delimiter (one or more <I>atoms</I>), and end with some definite (not necessarily distinctive) delimiter. For example, if you wish to recognize a C function call, where the name of the function is known in advance, e.g. &ldquo;<SPAN class=var>printf(<I>arguments</I>)</SPAN>&rdquo;. Here the <I>opening delimiter</I> is <SPAN class=var>printf</SPAN> followed by optional whitespace, followed by &ldquo;<SPAN class=var>(</SPAN>&rdquo;, and the closing delimiter is &ldquo;<SPAN class=var>)</SPAN>&rdquo;
+<LI>Where the macro-constructions you wish to recognize may be nested, or are arbitrarily large, or span more than one line of input.
+<LI>Where some parts of the input text needs to be preserved without macro replacement, for example comments or strings.
+<LI>Where you wish to define macros with a variable number of arguments, or with keyword arguments.
+<LI>Where you need to control the evaluation of macro arguments, depending on the context or the values of other arguments.
+</OL>
+<P>ML/I is not suited to processing text:
+<OL>
+<LI>Where there is no distinctive opening delimiter preceding the first argument of the macro. (However, in some cases &ldquo;the beginning of the line&rdquo;, or the &ldquo;end of the previous construction&rdquo; will suffice as opening delimiters.)
+<LI>Where input tokens not matching ML/I's concept of an <I>atom</I> need to be recognized. For example, ML/I cannot easily recognize an occurrence of a C floating point number. (This does not matter in most macro applications, because in C and other programming languages, a floating point number is generally preceded and followed by distinctive delimiter tokens, and is recognized as an <I>argument</I>, not a <I>name</I>.)
+<LI>Where extensive context information must be stored or computation must occur in order to determine a macro replacement value. ML/I includes a rudimentary programming language, with simple integer variables, and conditional <B>go to</B> statements. ML/I is computationally complete, so it is possible to define higher-level macro-time programming constructs, such as loops, structured ifs, and associative storage, but such programming in ML/I is tedious and is better left to other tools.
+</OL>
+<P><H1><A NAME="ToC_:4:"></A>
+How to start ML/I</H1>
+<P>A typical scenario for running ML/I, is to define a <I>macro environment</I> by placing definitions of macro constructions into one file, and then to apply that environment to some other file of text, resulting in an output text. To do this, use a command line like:
+<SPAN class=syntax>
+ml1 <I>macro-defs.ml1</I> <I>input-file</I> -o <I>output-file</I>
+</SPAN>
+<P>ML/I can also do more complex processing, reading multiple input files, making more than one pass on the same input files, and producing output on several different output streams.
+<H1><A NAME="ToC_:5:"></A>
+Basic operations</H1>
+<H2><A NAME="ToC_:6:"></A>
+Copying text</H2>
+<P>ML/I's basic action is to copy unrecognized text from its input to its output. Simply run ml1:
+<SPAN class=syntax>
+ml1 <I>input-file</I> -o <I>output-file</I>
+</SPAN>
+<P>This will reproduce the <I>input-file</I> at the <I>output-file</I>. The caveat of course, is that ML/I will copy <SPAN CLASS=Underline>unrecognized</SPAN> text. If the input should contain the names of a built-in macro, ML/I will recognize the name, and attempt to parse the arguments of the built-in macro, and should it succeed in that, it will attempt to invoke the built-in macro. All built-in macros are in upper-case, and begin with the letters <SPAN class=var>MC</SPAN>.
+In order to avoid calling built-in macros, place the following definition into the file <SPAN class=var><I>macro-defs.ml1</I></SPAN>:
+<P><CODE>MCWARN&nbsp;DoThis
+<BR></CODE>&nbsp;<P>
+<P>Now run:
+<SPAN class=syntax>
+ml1 <I>macro-defs.ml1</I> <I>input-file</I> -o <I>output-file</I>
+</SPAN>
+<P>What you have done, is to define a <I>warning marker</I>, named &ldquo;<SPAN class=var>DoThis</SPAN>&rdquo;. A warning marker tells ML/I to not recognize any macro name unless it is immediately preceded by the warning marker (without intervening spaces). But all of ML/I's built in macros are alphabetic <I>atoms</I>, for example &ldquo;<SPAN class=var>MCDEF</SPAN>&rdquo;, and if &ldquo;<SPAN class=var>DoThis</SPAN>&rdquo; immediately preceded &ldquo;<SPAN class=var>MCDEF</SPAN>&rdquo;, it would appear as
+<CODE>
+<BR>DoThisMCDEF
+<BR></CODE>&nbsp;<P>
+<P>Of course &ldquo;<SPAN class=var>DoThisMCDEF</SPAN>&rdquo; is <SPAN CLASS=Underline>not</SPAN> a name that ML/I recognizes, and so in the environment containing the warning &ldquo;<SPAN class=var>DoThis</SPAN>&rdquo;, ML/I is effectively disabled as a macro processor.
+<P><H2><A NAME="ToC_:7:"></A>
+What is an &ldquo;atom&rdquo;</H2>
+<P>An <I>atom</I>, to ML/I, is the smallest unit of text ML/I recognizes. Atoms consist of a sequence of alphabetic or numeric characters, or of exactly one non-alphanumeric character. ML/I always recognizes the longest possible atom occurring in a piece of text.
+The text <CODE>75&nbsp;Ruperts-Drive,&nbsp;R3J&nbsp;0X0</CODE>&nbsp;<P> is parsed into the atoms:
+<OL>
+<LI><SPAN class=var>75</SPAN>
+<LI><I>(space)</I>
+<LI><SPAN class=var>Ruperts</SPAN>
+<LI><SPAN class=var>-</SPAN>
+<LI><SPAN class=var>Drive</SPAN>
+<LI><SPAN class=var>,</SPAN>
+<LI><I>(space)</I>
+<LI><SPAN class=var>R3J</SPAN>
+<LI><I>(space)</I>
+<LI><SPAN class=var>0x0</SPAN>
+</OL>
+<P>All characters in the input character set can form atoms, including newline and other control characters. In this tutorial, the notation <SPAN CLASS=MComment>NL</SPAN> is used in examples to emphasize the presence of a newline.
+<P><H2><A NAME="ToC_:8:"></A>
+What is a &ldquo;delimiter&rdquo;</H2>
+<P>You will notice that ML/I's <I>atom</I> is not a close match to the <I>tokens</I> of common programming languages, so you may wonder &ldquo;how does ML/I recognize common forms of identifiers and other useful tokens?&rdquo; The answer is that ML/I permits you to combine atoms into <I>delimiters</I>, which are the basic units of naming in ML/I. A delimiter specification consists of a sequence of atoms separated by the one of the keywords <SPAN class=var>WITH</SPAN> or <SPAN class=var>WITHS</SPAN>. Here are some examples:
+<DL>
+<DT><SPAN class=var>Albert</SPAN>
+<DD>The delimiter consists of the single atom <SPAN class=syntax>Albert</SPAN>
+<DT><SPAN class=var>Albert WITH *</SPAN>
+<DD><SPAN class=syntax>Albert*</SPAN>
+<DT><SPAN class=var>Albert WITHS *</SPAN>
+<DD><SPAN class=syntax>Albert<I>(zero or more spaces)</I>*</SPAN>
+<DT><SPAN class=var>Albert WITH - WITH Strasse</SPAN>
+<DD><SPAN class=syntax>Albert-Strasse</SPAN>
+</DL>
+<P><H2><A NAME="ToC_:9:"></A>
+A very simple macro</H2>
+If you wish to replace the word &ldquo;MyFun&rdquo; with the word &ldquo;YourFun&rdquo;, everywhere it occurs in your input text, then place the definition:
+<CODE>
+<BR>MCDEF&nbsp;MyFun&nbsp;AS&nbsp;YourFun
+<BR></CODE>&nbsp;<P>
+<P>in your macro definitions file. This is called a macro definition. &ldquo;<SPAN class=var>MyFun</SPAN>&rdquo; is your macro name, and &ldquo;<SPAN class=var>YourFun</SPAN>&rdquo; is its replacement text. Subsequent to this definition ML/I would perform the replacement at every occurrence of <SPAN class=var>MyFun</SPAN> in the input text.
+<P><H2><A NAME="ToC_:10:"></A>
+A macro with arguments</H2>
+Suppose you wish to replace every occurrence of
+<SPAN class=syntax>MyFun(<I>arg-a</I>, <I>arg-b</I>)</SPAN> with <SPAN class=syntax>YourFun(<I>arg-b</I>, <I>arg-a</I>)</SPAN>
+Then define
+<CODE>
+<BR>MCSKIP&nbsp;MT,%WITH{&nbsp;%WITH}
+<BR>MCINS&nbsp;`.
+<BR>MCDEF&nbsp;MyFun&nbsp;WITHS&nbsp;(&nbsp;,&nbsp;)&nbsp;AS&nbsp;%{YourFun(`A2.,&nbsp;`A1.)%}
+<BR></CODE>&nbsp;<P>
+<P>This defines a macro named &ldquo;<SPAN class=var>MyFun</SPAN> (optional spaces) <SPAN class=var>(</SPAN>&rdquo; with two arguments, separated by a comma, and with a closing delimiter of &ldquo;<SPAN class=var>)</SPAN>&rdquo;. The term &ldquo;<SPAN class=var>`A1.</SPAN>&rdquo; in the replacement text means, &ldquo;insert argument 1 of a call to this macro here&rdquo;.
+<P>The construction <SPAN class=var>MCINS ?.</SPAN>  preceding the macro definition defined the syntax of an <I>insert</I>, stating that your insert will begin with &ldquo;<SPAN class=var>`</SPAN>&rdquo; and end with &ldquo;<SPAN class=var>.</SPAN>&rdquo;. You must define at least one insert if you want to define macros with arguments, and the insert should be some atom that does not occur naturally in your input text. It does not have to be a single character. You could even define one like:
+<CODE>
+<BR>MCINS&nbsp;Argument&nbsp;WITHS&nbsp;Here&nbsp;WITHS&nbsp;:&nbsp;.
+<BR></CODE>&nbsp;<P>
+<P>Then you could define <SPAN class=var>MyFun</SPAN> as:
+<CODE>MCDEF&nbsp;MyFun&nbsp;WITHS&nbsp;(&nbsp;,&nbsp;)&nbsp;AS&nbsp;%{YourFun(Argument&nbsp;Here:&nbsp;A2.,&nbsp;Argument&nbsp;Here:&nbsp;A1.)%}</CODE>&nbsp;<P>
+<P>Now the example above leaves out a few details that must be attended to in a practical situation. It would not be desirable to perform the above replacements within a string, or within a comment. This is done with the following additional definitions:
+<CODE>
+<BR>MCSKIP&nbsp;DT,""
+<BR>MCSKIP&nbsp;DT,&nbsp;/&nbsp;WITH&nbsp;*&nbsp;&nbsp;*&nbsp;WITH&nbsp;/
+<BR></CODE>&nbsp;<P>
+<P>These definitions define <I>skips</I>, which define regions of input text within which ML/I will not recognize built-in or user defined macros.
+<P>The first skip <SPAN class=var>MCSKIP DT,""</SPAN> skips string text; the term &ldquo;<SPAN class=var>DT</SPAN>&rdquo; which stands for &ldquo;delimiters and text&rdquo;, requires that text beginning with a double quote and continuing up to the next double quote is to be copied to the output verbatim, including the quotes. Of course this does not take into account the C language escape sequence &ldquo;<SPAN class=var>\&quot;</SPAN>&rdquo;. In a real C macro processing situation, a more complex macro would have to be defined to take care of this.
+<P>The second skip, <SPAN class=var>MCSKIP DT, / WITH *  * WITH /</SPAN> skips comments of the form <SPAN class=syntax>/* <I>anything</I> */</SPAN>
+<P>Again, the entire comment, including the opening and closing delimiters will be copied verbatim to the output.
+<P>A last problem that we must cope with is that a call of <SPAN class=var>MyFunc</SPAN> might contain expressions with parentheses and commas, so it is necessary to skip any comma or right parenthesis which not at the same nesting level as the call to <SPAN class=var>MyFunc</SPAN>, in order to correctly identify the argument delimiter &ldquo;<SPAN class=var>,</SPAN>&rdquo; and &ldquo;<SPAN class=var>)</SPAN>&rdquo; of <SPAN class=var>MyFunc</SPAN>. However, a simple skip will not do the job, because ML/I needs to recognize nested <SPAN class=var>MyFun</SPAN> calls within its arguments. ML/I does not recognize macros calls within skips, so, you will need to define a parenthesis &ldquo;<SPAN class=var>()</SPAN>&rdquo; macro with one argument that copies itself, but also permits the replacement of calls to <SPAN class=var>MyFunc</SPAN> within its argument. The definition is:
+<CODE>
+<BR>MCDEF&nbsp;()&nbsp;AS&nbsp;%{`WD0.`B1.`WD1.%}
+<BR></CODE>&nbsp;<P>
+<P>Here
+<DL>
+<DT><SPAN class=var>`WD0.</SPAN>
+<DD>means &ldquo;insert the opening delimiter, but do not evaluate it&rdquo;; &ldquo;<SPAN class=var>W</SPAN>&rdquo; specifies for &ldquo;as written&rdquo;, i.e. without macro replacement, and &ldquo;<SPAN class=var>D0</SPAN>&rdquo; specifies &ldquo;delimiter zero&rdquo;, the opening delimiter of a macro. This delimiter must be inserted &ldquo;as written&rdquo;, because it is an opening parenthesis, which is the name of the macro being defined, and if it were inserted &ldquo;as evaluated&rdquo;, the parenthesis macro would call itself with infinite recursion.
+<DT><SPAN class=var>`B1.</SPAN>
+<DD>means &ldquo;insert (evaluated) argument 1, including leading and trailing spaces&rdquo;; Arguments inserted with the &ldquo;<SPAN class=var>A</SPAN>&rdquo; flag are have their leading and trailing spaces removed before evaluation. Arguments inserted with the &ldquo;<SPAN class=var>B</SPAN>&rdquo; flag do not have the spaces removed.
+<DT><SPAN class=var>`WD1.</SPAN>
+<DD>means &ldquo;insert the closing delimiter, but do not evaluate it&rdquo;; It is not necessary to prevent the evaluation of the closing delimiter, because it is not a macro, but it is considered to be &ldquo;good form&rdquo; to do so.
+</DL>
+<P><H1><A NAME="ToC_:11:"></A>
+How ML/I processes text</H1>
+<H2><A NAME="ToC_:12:"></A>
+Macros</H2>
+<H2><A NAME="ToC_:13:"></A>
+Inserts</H2>
+<H2><A NAME="ToC_:14:"></A>
+Skips</H2>
+<H2><A NAME="ToC_:15:"></A>
+Warning Markers</H2>
+<H2><A NAME="ToC_:16:"></A>
+Stops</H2>
+<H1><A NAME="ToC_:17:"></A>
+Macro computation</H1>
+<H2><A NAME="ToC_:18:"></A>
+MCSET</H2>
+<H2><A NAME="ToC_:19:"></A>
+MCGO</H2>
+<H1><A NAME="ToC_:20:"></A>
+More complex delimiter structures</H1>
+<H1><A NAME="ToC_:21:"></A>
+Scope of definitions</H1>
+<H1><A NAME="ToC_:22:"></A>
+Summary of built-in macros</H1>
+</BODY></HTML>

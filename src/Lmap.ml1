@@ -1,0 +1,765 @@
+MCSKIP © NL
+©————————————————————————————————————————————————————————————————
+©————————————————————————————————————————————————————————————————
+©
+©    The ML/I Macro processor
+©
+©    This program is free software; you can redistribute it
+©    and/or modify it under the terms of the GNU General Public
+©    License as published by the Free Software Foundation;
+©    either version 2 of the License, or (at your option) any
+©    later version.
+©
+©    This program is distributed in the hope that it will be
+©    useful, but WITHOUT ANY WARRANTY; without even the implied
+©    warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
+©    PURPOSE.  See the GNU General Public License for more
+©    details.
+©
+©    You should have received a copy of the GNU General Public
+©    License along with this program; if not, write to the Free
+©    Software Foundation, Inc., 59 Temple Place, Suite 330,
+©    Boston, MA  02111-1307  USA
+©
+©————————————————————————————————————————————————————————————————
+©————————————————————————————————————————————————————————————————
+©
+©  ML/I Macros defining the L map to ANSI C
+©
+©————————————————————————————————————————————————————————————————
+©
+© Limit debug output:
+MCSET S12 = 200
+MCSET S4 = 1
+© Print statistics when the macro process is finished:
+MCSET S18 = 2
+©————————————————————————————————————————————————————————————————
+©
+© Setup basic environment
+©
+MCSKIP MT, {}
+MCSKIP T,""
+© When we need to quote a `"`: 
+MCSKIP T,``
+© When we need to comment out a section of ML1 macros:
+MCSKIP "_WITH_WITH{ }WITH_WITH_"
+MCINS ?.
+MCINS U,~.
+©
+MCDEF "MCFOR = OPT STEP N1 OR N1 TO ALL {}" AS ©
+{MCSET?A1.=?A2.
+MCSET T3=1
+MCGO L1 IF T1 EN 4
+MCSET T3=?A3.
+MCGO L1 IF T3 GR 0
+?L2.MCGO L0 IF?AT1-1.GR?A1.
+?AT1.MCSET?A1.=?A1.+T3
+MCGO L2
+?L1.MCGO L0 IF?A1.GR?AT1-1.
+?AT1.MCSET?A1.=?A1.+T3
+MCGO L1
+}
+©————————————————————————————————————————————————————————————————
+©————————————————————————————————————————————————————————————————
+©
+© Start of L-map to ANSI C
+©
+©————————————————————————————————————————————————————————————————
+MCDEF {CopyRight} AS "
+
+     The ML/I macro processor
+  
+     Copyright (C) 2002, Parzival Herzog    
+                   Five Doves Software Inc. 
+                   Winnipeg, Manitoba, Canada.
+     Copyright (C) 1967, 1971 P.J. Brown
+                   University of Kent
+                   United Kingdom
+"
+©————————————————————————————————————————————————————————————————
+© Permanent variables:
+©
+© P 10+n = count of calls encountered to subroutine n (n >= 1)
+© P 110+n = flags associated with subroutine n: 
+©           0: not called, 1: returns, 2 returns and exits.
+© P 200+n = flag for data at offset n from start of data section (n >= 0):
+©           1: offset has no label, or the label is not referenced, 
+©           2: address of the label is taken.
+MCPVAR 700
+MCFOR P1 = 2 TO 300 {MCSET PP1=0
+}©
+© P1 = integer index associated with the last SUBROUTINE encountered
+MCSET P1=10
+© P4 = 1 on lhs of assignment, 2 in all other contexts
+MCSET P4=2
+© P5 = 1: no run-time checking code will be generated, 
+©      2: checking code will be generated.
+MCSET P5=1
+MCGO LP5
+?L2.MCNOTE "Generating checking code."
+?L1.
+© P9 = index of last DEC variable or DC constant encountered
+MCSET P9=0
+©————————————————————————————————————————————————————————————————
+©
+© L Comments and deleted constructions
+©
+MCDEF OPT /WITH/ /WITH/ OR /WITH- -WITH/ OR /WITH+ +WITH/ ALL SSAS ©
+{"/*"?WA1."*/"}
+MCDEF {SECTION , WITHS / WITH / /WITH/} SSAS ©
+{"/* "?WD0. ?WA1.
+   ?WA2.
+"*/"}
+MCSKIP {ENDSECT NL}
+©————————————————————————————————————————————————————————————————
+©
+© Constants found in expressions
+©
+MCDEF OPT LPT OR LNM OR LSW OR LCH OR LICH ALL AS 1
+MCDEF OF WITHS () AS {??A1..}
+MCDEF OF WITHS (WITHS LHV WITHS +) AS {(LHV + ??A1..)}
+MCDEF OF WITHS (WITHS LHV WITHS -) AS {(LHV - ??A1..)}
+MCDEF OF WITHS (WITHS LHV WITHS ) AS {LHV}
+MCDEF OPT ZEROPT OR NULLPT ALL AS 0
+©————————————————————————————————————————————————————————————————
+©————————————————————————————————————————————————————————————————
+©
+© Declarations.
+©
+©————————————————————————————————————————————————————————————————
+MCDEF PRGSTART AS {"
+#include "`"ml1.h"`"
+
+enum {FALSE, TRUE}; 
+enum {OPMK, LOCMK, UINSMK, PINSMK, STRMK};
+
+enum {
+	ENDCHN=0,
+	EXCLMK=MaxInt-4,
+	WITHMK, WTHSMK, SPCSMK
+};
+
+"}
+©————————————————————————————————————————————————————————————————
+©
+© Variables
+©
+MCDEF{0static}AS "static "
+MCDEF {DEC OPT INIT N1 OR N1 NL ALL} AS ©
+{0static""MCGO L1 UNLESS MCSUB(?A1.,-1,0)=PT
+MCGO L3 IF ?A1.=LINKPT
+int *?A1.;
+MCGO L2
+?L3.LinkType ?A1.;
+MCGO L2
+?L1.int ?A1.;
+?L2.MCSET P9=P9+1
+MCGO L0 IF 0BlockPrefix="0BlockPrefix"
+MCDEFG ?A1. AS `"`0BlockPrefix?A1.`"`
+}
+MCDEF {EQUATE TO NL} AS {DEC ?A1.
+}
+MCDEF {BLOCKDEC , NL ENDBLOCK NL} AS {
+?A2.
+0static""struct str_?A1. "{
+"MCGO L1 IF 0BlockPrefix="0BlockPrefix"
+MCDEF {0BlockPrefix} AS 0BlockPrefix?A1..
+MCGO L2
+?L1.MCDEF {0BlockPrefix} AS ?A1..
+MCDEF{0static}AS ""
+?L2.MCSET T3=P9
+~A3."} "?A1.";
+#define "?A1.SZ ?P9-T3."
+"}
+©————————————————————————————————————————————————————————————————
+©
+© Data declarations.
+©
+MCSKIP DT, ' '
+MCDEF ' WITH $ WITH ' AS {"'\n'"}
+MCSKIP DT, "_ WITH Data WITH [ ]"
+MCDEF {SECTION WITHS MACNAMES WITHS , NL HETABLES} AS ©
+{MCDEF {[]} AS {"/* "MCSUB(?A1."     ",1,6):MCSUB("    "?P9.,-3,0)" */"}©
+{MCSET P?200+P9.=1
+MCDEFG ?A1. AS ?P9.
+}
+MCSET P9=0
+MCDEF {DC N1 OPT , N1 OR NL ALL} AS ©
+{MCSET T3=1
+?L1.?AT3., MCSET P9=P9+1
+MCSET T3=T3+1
+MCGO L1 UNLESS T3 GR T1
+
+}
+MCDEF {RL WITHS ( )} AS {?A1.-?P9.}
+MCDEF {LID WITHS[]} SSAS {MCSET T3=MCLENG(?WA1.)
+MCSET P9=P9+T3
+?T3.,MCFOR P2=1 TO ?T3-1.{"'"MCSUB(?WA1.,P2,P2)"'",}}©
+{MCDEF {3Temp} AS "'"MCSUB(?WA1.,0,0)"'"
+3Temp}
+MCDEF LAYCHAIN WITHS NL AS ©
+{DC RL(KTAB),RL(RSPAC),LID[SPACE],ENDCHN
+[KTAB]	DC RL(KSL),RL(RTAB),LID[TAB],ENDCHN
+[KSL]	DC RL(KNL),RL(RSL),LID[SL],ENDCHN
+[KNL]	DC RL(KSPACS),RL(RNL),LID[NL],ENDCHN
+}
+MCDEF {0Qlid WITHS()} SSAS {MCSET T3=MCLENG(?A1.)-2
+MCSET P9=P9+T3
+?T3.,MCFOR P2=2 TO ?T3.{"'"MCSUB(?A1.,P2,P2)"'",}"'"MCSUB(?A1.,-1,-1)"'"}
+MCDEF {OPMAC OPT + N1 OR N1, ALL ,, NL} AS {MCGO LT1
+?L4.DC 0,ENDCHN,0Qlid(?A1.),?A2.,1,?A3.,?A4.
+MCGO L0
+?L5.DC 0,ENDCHN,0Qlid(?A1.),WTHSMK,0Qlid(?A2.),?A3.,1,?A4.,?A5.
+}
+MCSKIP DT, /WITH* *WITH/
+?A1.
+"static int _Data[] = {
+"MCDEF {7Temp} AS ~A2.[RSPAC]	DC ' '
+[RTAB]	DC '\t'
+[RSL]	DC StartLineCode
+[RNL]	DC '\n'
+
+7Temp"	0};
+enum { _DataSz = sizeof(_Data)/sizeof(int) };
+"}
+©————————————————————————————————————————————————————————————————
+©————————————————————————————————————————————————————————————————
+©
+© Process data declarations in input file 2 to output file 1:
+MCSET S21=1
+"/*
+"CopyRight
+"*/
+"MCSET S10=2
+©————————————————————————————————————————————————————————————————
+©
+© Macros to translate executable statements.
+©
+©————————————————————————————————————————————————————————————————
+©
+© Macro to allocate a permanent variable to a subroutine.
+MCDEF DefineSub WITHS() AS {MCDEF 0Temp AS Def?A1.
+MCGO L1 IF 0Temp BC N
+MCSET P1=P1+1
+MCDEFG ?P1.sub AS ?A1.
+MCDEFG 0Temp AS ?P1.
+?L1.0Temp}
+©————————————————————————————————————————————————————————————————
+©
+© Constants found in expressions
+©
+MCDEF {AD WITHS () WITHS PT} AS {MCGO LP?200+?A1..IF ?A1. BC N
+adr(?A1.)MCGO L0
+?L1.MCSET P?200+?A1..=2
+MCDEFG ?A1.Data AS `"`?WA1.`"`
+?L2.?WA1.}
+MCDEF {AD WITHS ( WITHS SVEC WITHS ) WITHS PT} AS {svecPT}
+MCDEF {AD WITHS ( WITHS GHSHTB WITHS ) WITHS PT} AS {ghshtbPT}
+MCDEF {AD WITHS ( WITHS ERBLOC WITHS ) WITHS PT} AS {erblocPT}
+MCDEF {AD WITHS ( WITHS OPMACS WITHS ) WITHS PT} AS {DataPT}
+MCDEF {IND WITHS () OPT CH OR NM OR PT OR SW ALL} AS ©
+{MCGO LP4
+?L1.MCSET P4=2
+ind?WD2.l(?A1.)MCSET P4=1
+MCGO L0
+?L2.ind?WD2.(?A1.)}
+MCDEF "[]" SSAS {?A1.:}
+©————————————————————————————————————————————————————————————————
+©
+© Assignments
+©
+MCGO LP5
+?L1.MCDEF 9EXPR WITHS(,) AS {?A2.}
+MCGO L3
+?L2.MCDEF 9NM AS 1
+MCDEF 9PT AS 2
+MCDEF 9SW AS 3
+MCDEF 9CH AS 4
+MCDEF 9EXPR WITHS(,) AS {MCDEF{9Temp}AS MCSUB(?A1.,-1,0)
+MCDEF{8Temp}AS 9""9Temp
+MCGO L 8Temp IF 8Temp BC N
+?L1.?A2.MCGO L0
+?L2.chkPT(?A2.)MCGO L0
+?L3.chkSW(?A2.)MCGO L0
+?L4.chkCH(?A2.)}
+?L3.©
+MCDEF {SET N1 OPT , N1 OR = ALL NL} AS ©
+{MCSET T3=1
+MCSET P4=1
+?L1.?AT3. = MCSET T3=T3+1
+MCGO L1 UNLESS T3 EN T1
+MCSET P4=2
+9EXPR(?WA1.,?AT1.);
+}
+MCDEF {SETSW N1 OPT , N1 OR = ALL NL} AS ©
+{MCSET T3=1
+MCSET P4=1
+?L1.?AT3. = MCSET T3=T3+1
+MCGO L1 UNLESS T3 EN T1
+MCDEF ":" AS "|"
+MCSET P4=2
+9EXPR(?WD0.,~AT1.);
+}
+MCDEF {SCALE BY OPT GIVING N1 OR N1 NL ALL} AS {MCGO LT1
+?L2.MCGO L0 IF ?A2.EN 1
+?A1. *= ?A2.;
+MCGO L0
+?L3.MCGO L4 IF ?A2.EN 1
+?A3. = ?A1.*?A2.;
+MCGO L0
+?L4.?A3. = ?A1.;
+}
+MCDEF {BACKSPACE OPT GIVING N1 OR N1 NL ALL} AS ©
+{MCDEF 5Temp AS ~WA1.;
+MCDEF {SDB WITH . ;}AS {?WA1.}
+MCDEF 6Temp AS 5Temp
+MCGO LT1
+?L1.TEMPT" = adr(((struct str_SDB *)"9EXPR(PT,DBUGPT)")->"6Temp");
+"MCGO L0
+?L2.?A2." = "9EXPR(?A2.,"((struct str_SDB *)"9EXPR(PT,DBUGPT)")->"6Temp);
+}
+©————————————————————————————————————————————————————————————————
+©
+© Transfer of control
+©
+MCDEF GO WITHS TO NL AS {goto ?A1.;
+}
+MCDEF RETURN WITHS FROM NL AS {ReturnFrom(?A1.)
+}
+MCDEF EXIT WITHS FROM NL AS {ExitFrom(?A1.)
+}
+MCDEF LINK WITHS BACK WITHS NL AS {LinkBack(LINKPT,STKARG)
+}
+©————————————————————————————————————————————————————————————————
+©
+© Subroutine and Linkroutine
+©
+MCDEF ENDSUB AS {"/* "?WD0." */"}
+MCDEF LINKROUTINE NL AS ©
+{MCSET T3=DefineSub(?A1.)+100
+MCSET PT3=1 
+?A1.:"/* LINKROUTINE */"	LINKPT = Ret_?A1.;
+}
+MCDEF SUBROUTINE OPT () N1 OR N1 EXIT WITHS /WITH/ /WITH/ WITHS NL OR N2 NL ALL SSAS ©
+{MCSET T3=DefineSub(?A1.)+100
+MCSET PT3=1 
+?A1.:"/* SUBROUTINE"MCGO L3 IF T1 EN 1
+MCGO L2 UNLESS ?WD1. = (
+ (?A2.)?L2.MCGO L3 IF ?WDT1. = "
+"
+	EXIT: ?WAT1.MCSET PT3=2
+?L3." */"
+}
+©————————————————————————————————————————————————————————————————
+©
+© Call
+©
+MCDEF CALL OPT () N1 OR N1 EXIT N2 OR N2 NL ALL AS ©
+{MCSET T3=DefineSub(?A1.)
+MCSET PT3=PT3+1
+"{ "MCGO L1 IF T1 EN 1
+MCGO L2 UNLESS ?WD1. = (
+PAR?A3. = 9EXPR(?A3.,?A2.);	?L2.MCGO L1 UNLESS ?WDT1-1.=EXIT
+MCDEFG x?A1.x?PT3. AS goto ?AT1.;
+callx(?A1.,?PT3.,?AT1."); }
+"MCGO L0
+?L1.call(?A1.,?PT3."); }
+"}
+©————————————————————————————————————————————————————————————————
+©
+© Machine dependent calls
+©
+MCDEF {CALL WITHS MDINIT WITHS NL} AS ©
+{"mdinit("SVARPT");
+"}
+MCDEF {CALL WITHS MDTEST WITHS () WITHS PT WITHS EXIT NL} AS ©
+{"{	int ch = "IND(?A1.)CH";
+		if ( !(isdigit(ch) || isletter(ch) || isidentx(ch)) )
+			goto "?A2.";
+	}
+"}  
+MCDEF {CALL WITHS MDFIND WITHS NL} AS ©
+{HTABPT = HASHPT + (OFFSET = mdfind(IDPT, IDLEN)); 
+}
+MCDEF {CALL WITHS MDNUM WITHS EXIT NL} AS ©
+{"{	int *pt = "9EXPR(PT,IDPT)", ch = "9EXPR(CH,*pt++)";
+		"MEVAL" = 0;
+		if ( !isdigit(ch) ) goto "?A1.";
+		for (;;) { 
+			"MEVAL" = "MEVAL"*10 + digitvalue(ch);
+			if ( pt > "SPT" ) break;
+			ch = "9EXPR(CH,*pt++)";
+			if ( !isdigit(ch) ) goto ERLIA;
+		}
+	}
+"}
+MCDEF {CALL WITHS MDTAB WITHS NL} AS ©
+{"mderputc('\t');
+"}
+MCDEF {CALL WITHS MDQUOT WITHS NL} AS ©
+{"mderputc('\'');
+"}
+MCDEF {CALL WITHS MDERPR WITHS NL} AS ©
+{"{	int i; 
+		for (i = 0; i < "IDLEN"; i++)
+			mderputc("IND(IDPT+i)CH");
+	}
+"}
+©————————————————————————————————————————————————————————————————
+©
+© Inline calls
+©
+MCDEF {CALL WITHS ADVNCE WITHS EXIT NL} AS ©
+{advnce(SPT,STOPPT,?A1.,FFPT,LFPT,LINECT)
+}
+MCSKIP {SUBROUTINE WITHS ADVNCE ENDSUB WITHS NL}
+MCDEF {CALL WITHS BUMPFF WITHS () WITHS NM WITHS NL} AS ©
+{bumpff(FFPT,?A1.,LFPT)
+}
+MCSKIP {SUBROUTINE WITHS BUMPFF ENDSUB WITHS NL}
+MCDEF {CALL WITHS DECLF WITHS () WITHS NM WITHS NL} AS ©
+{declf(FFPT,?A1.,LFPT)
+}
+MCSKIP {SUBROUTINE WITHS DECLF ENDSUB WITHS NL}
+MCDEF {CALL WITHS OPEXIT WITHS NL} AS ©
+{"{	"CALL UNOPDB
+		CALL UNSDB
+"	}
+"}
+MCSKIP {SUBROUTINE WITHS OPEXIT ENDSUB WITHS NL}
+©————————————————————————————————————————————————————————————————
+©
+© Conditionals
+©
+MCDEF {IF OPT THEN WITH SPACES OR THEN WITHS NL ALL } AS ©
+{MCDEF GR AS {">"}
+MCDEF GE AS {">="}
+MCDEF LE AS {"<="}
+MCDEF = AS {"=="}
+MCDEF NE AS {"!="}
+MCDEF & AS {"&&"}
+MCDEF : AS {"||"}
+if ( ~A1. )MCGO L1 UNLESS MCSUB(?WDT1.,0,0)="
+"
+" {
+"MCGO L0
+?L1."
+		"}
+MCDEF END AS {"}"}
+©————————————————————————————————————————————————————————————————
+©
+© Multi-way branches
+©
+MCDEF CHARMATCH N1 OPT , GOING N1 OR NL ALL AS ©
+{MCSET T3=2
+"switch ( *"?A1." ) {
+"?L1.MCGO L2 IF T3 GR T1
+	case ?AT3.: goto ?AT3+1.;
+MCSET T3=T3+2
+MCGO L1
+?L2.	"}"}
+©
+MCDEF TEST GOING N1 OPT , N1 OR NL ALL AS ©
+{MCSET T3=2
+"switch ( "?A1." ) {
+"?L1.MCGO L2 IF T3 GR T1
+	case ?T3-2.: goto ?AT3.;
+MCSET T3=T3+1
+MCGO L1
+?L2.	default: badswitch();"}"}
+©————————————————————————————————————————————————————————————————
+©
+© Loops
+©
+MCDEF CHAIN WITHS FROM EXIT NL AS {"CHANPT = "9EXPR(PT,~A1.)";
+	if ( CHANPT == "NULLPT" ) goto "~A2.";
+	do { CHLINK = "IND(CHANPT)NM;
+}
+© Note: ENDCHN is equal to zero, so when CHLINK = ENDCHN,
+© CHANPT remains unchanged by "CHANPT += CHLINK"
+MCDEF ENDCH AS {"CHANPT += CHLINK;
+	} while ( CHLINK );"}
+©————————————————————————————————————————————————————————————————
+©
+© Data movement
+©
+MCDEF UNSTACK N1 OPT ( ) N1 OR FROM WITHS BSTACK WITHS NL ALL AS ©
+{MCSET T3=1
+"{"?L1."	  "?AT3. = MCGO L2 UNLESS ?AT3+1.=PT
+(int*)IND(LFPT++)PT;MCGO L3
+?L2.MCDEF{4Temp}AS"IND(LFPT++)"?AT3+1.
+4Temp;?L3.
+	MCSET T3=T3+2
+MCGO L1 UNLESS T3 GE T1
+"}
+"}
+MCDEF STACK ON NL AS {MCDEF 5Temp AS 0?WAT1. ?WA1."
+"
+5Temp}
+MCDEF 0FSTACK N1 OPT ( ) N1 OR NL ALL AS ©
+{MCSET T3=1
+"{"?L1."	*"FFPT = (int)(?AT3.);
+		CALL BUMPFF(1)NM
+MCSET T3=T3+2
+MCGO L1 UNLESS T3+1 GE T1
+"	}
+"}
+MCDEF 0BSTACK N1 OPT ( ) N1 OR NL ALL AS ©
+{MCSET T3=1
+"{"?L1.	CALL DECLF(1)NM
+"		*"LFPT = (int)(?AT3.);
+	MCSET T3=T3+2
+MCGO L1 UNLESS T3+1 GE T1
+"}
+"}
+MCDEF {BLOCK WITHS ()} AS {adr(?A1.)}
+MCDEF {BLOCK WITHS ( WITHS EDB WITHS )} AS {adr(SDB.EDB)}
+MCDEF MOVE WITHS FROM TO LENG OPT BACKWARDS N1 OR N1 NL ALL AS ©
+{"move"MCSUB("B",T1-4,1)(?A1.,?A2.,?A3.)
+}
+MCDEF MSTACK WITHS FROM LENG ON NL AS  ©
+{MCGO L1 IF ?A3.=FSTACK
+"{ "CALL DECLF(?A2.)NM
+	MOVE FROM ~A1. TO LFPT LENG ~A2.
+MCGO L2
+?L1."{ int *LV4 = "FFPT";
+"	CALL BUMPFF(?A2.)NM
+	MOVE FROM ?A1. TO LV4 LENG ~A2.
+?L2."	}
+"}
+MCDEF MUNSTACK WITHS FROM TO LENG FROM WITHS BSTACK WITHS NL AS ©
+{"{ "MOVE FROM ?A1. TO ~A2.LENG ~A3.
+	LFPT = (?A1.) + (?A3.);
+"	}
+"}
+©————————————————————————————————————————————————————————————————
+©
+© Input/Output
+©
+MCDEF READ AS {read(FFPT,LFPT,LINECT)}
+MCDEF OUTPUTID AS ©
+{for (;IDLEN > 0;IDLEN--) mdputc(*IDPT++);}
+MCDEF {PRTEXT WITHS [ N1 OPT $ N1 OR ] WITH NL ALL} SSAS ©
+{MCSET T3=1
+`mderputs("`?L1.?WBT3.MCGO L3 UNLESS ?WDT3.=$
+`\n`MCSET T3=T3+1
+MCGO L1
+?L3.`");
+`}
+MCDEF {PRTEXT WITHS VERSION NL} AS ©
+{`mderprintf("`\nVERSION %s\n\n`", VERSION);
+`MCDEFG {VERSION} AS `"`?A1.`"`
+}
+©————————————————————————————————————————————————————————————————
+©
+© Program prelude/postlude
+©
+MCDEF {SECTION WITHS INVALS WITHS , WITHS / WITH / /WITH/} SSAS ©
+{"
+#include "`"miData.h"`"
+
+int milogic(int *workspace, int* workend)
+/* return: 1 -> success, 0 -> failure */
+{
+	int *MdConvPT, *svecPT, *erblocPT, *ghshtbPT, *DataPT;
+	int LastCh = 0;
+"	LFPT = workend;
+	FFPT = workspace;
+	svecPT = FFPT += SVARNUM;
+	*FFPT++ = SVARNUM;
+	FFPT += MdConvSize;
+	MdConvPT = FFPT;
+	PVNUM = InitialPVNUM;
+	FFPT += PVNUM;
+	PVARPT = FFPT++;
+	MSTACK FROM _Data LENG _DataSz ON BSTACK
+	DataPT = LFPT;
+	CALL DECLF(EDBSZ)NM
+	erblocPT = LFPT;
+	CALL DECLF(OF(LHV+4*LPT+LSW))NM
+	ENDPT = ghshtbPT = LFPT;
+	IND(ghshtbPT+OF(LHV))PT = ENDPT;
+	IND(ghshtbPT+OF(LHV+OF(LPT)))PT = ENDPT;
+	IND(ghshtbPT+OF(LHV+2*OF(LPT)))PT = ENDPT;
+	IND(ghshtbPT+OF(LHV+3*OF(LPT)))PT = ENDPT;
+	IND(ghshtbPT+OF(LHV+4*OF(LPT)))SW = GLBWSW = 7;
+	
+}
+MCDEF PRGEND AS {
+SUBROUTINE MDOP
+"	if ( "OPSW" == 1 ) {
+		"MEVAL = OP1 * MEVAL";
+	} else if ( "MEVAL" == 0 ) {
+		goto ERLOVF;
+	} else if ( "OP1 "^" MEVAL" >= 0 ) {
+		"MEVAL = OP1 / MEVAL";
+	} else {
+		int n1 = "OP1" < 0 ? -"OP1 : OP1";
+		int n2 = "MEVAL" < 0 ? -"MEVAL : MEVAL";
+		"MEVAL" = -(int)(((unsigned)(n1+n2-1))/(unsigned)n2);
+	}
+"	RETURN FROM MDOP
+ENDSUB
+
+SUBROUTINE MDCONV
+"{	int NEG = FALSE;
+"	SET IDPT = MdConvPT
+	IF 0 GR MEVAL THEN
+		SET MEVAL = -MEVAL
+		SET NEG = TRUE
+	END
+[MdConvLoop]
+	SET IDPT = IDPT - OF(LCH)
+	SET IND(IDPT)CH = digitchar(MEVAL "%" 10)
+	SET MEVAL = MEVAL / 10
+	IF MEVAL GR 0 THEN GO TO MdConvLoop
+	IF NEG = TRUE THEN
+		SET IDPT = IDPT - OF(LCH)
+		SET IND(IDPT)CH = '-'
+	END
+	SET IDLEN = MdConvPT - IDPT
+	RETURN FROM MDCONV
+"}"
+ENDSUB
+"
+
+MDABRT:
+"	PRTEXT[$PROCESS ABORTED DUE TO ABOVE ERROR$]
+"	return 0;
+MDHALT:
+	svecPT[-12] = 0;
+	if ( svecPT[-18] & 1) "CALL PRENV
+"	mdfinish("INVOCT");
+	return svecPT[-5] == 0;
+	
+
+MDGOBC:
+{ 	int ch, *pt = "INFFPT";
+	switch ( *"IDPT" ) {
+	case 'N':
+		while ( pt < "ERIAPT" ) {
+			ch = *pt;
+			if ( !( ch == ' ' || ch == '+' || ch == '-') )
+				break;
+			pt++;
+		}
+		if ( pt >= "ERIAPT" )
+			/* entire string consists of '+', '-' or ' ' */
+			goto GOFAIL;
+		while ( pt < "ERIAPT" ) {
+			ch = *pt++;
+			if ( !isdigit(ch) )
+				goto GOFAIL;
+		}
+		break;
+	case 'L':
+		while ( pt < "ERIAPT" ) {
+			ch = *pt++;
+			if ( !isletter(ch) )
+				goto GOFAIL;
+		}
+		break;
+	case 'I':
+		while ( pt < "ERIAPT" ) {
+			ch = *pt++;
+			if ( !(isletter(ch) || isdigit(ch) || isidentx(ch) ) )
+				goto GOFAIL;
+		}
+		break;
+	default:
+		goto ERLIA;
+	}
+	if ( "INFFPT" >= "ERIAPT" )
+		goto GOFAIL;
+	goto GOSUC;
+}
+
+#if SwitchedReturn
+
+"MCFOR P2=11 TO P1 {MCDEF 0Temp AS ?P2.sub
+MCSET T3=DefineSub(0Temp)+100
+MCGO L1 UNLESS PT3 GR 0
+
+
+ReturnFrom_0Temp:
+MCGO L5 IF PP2 GR 0
+	badswitch();
+MCGO L1
+?L5.MCGO L3 IF PP2 GR 4
+MCFOR P3=1 TO PP2-1 {	if ( Ret_0Temp == ?P3. ) goto _0Temp_?P3.;
+}	goto _0Temp_?PP2.;
+MCGO L1
+?L3."	switch ("Ret_0Temp") {"
+MCFOR P3=1 TO PP2-1 {	  case ?P3.: goto _0Temp_?P3.;
+}	  default: goto _0Temp_?PP2.;
+"	}
+"?L1.MCGO L2 UNLESS PT3 EN 2
+
+ExitFrom_0Temp:
+MCGO L6 IF PP2 GR 0
+	badswitch();
+MCGO L2
+?L6.MCGO L4 IF PP2 GR 4
+MCFOR P3=1 TO PP2-1 {MCDEF {1Temp} AS x""0Temp""x?P3.
+	if ( Ret_0Temp == ?P3. ) 1Temp
+}MCDEF {1Temp} AS x""0Temp""x?PP2.
+	1Temp
+MCGO L2
+?L4."	switch ("Ret_0Temp") {"
+MCFOR P3=1 TO PP2-1 {MCDEF {1Temp} AS x""0Temp""x?P3.
+	  case ?P3.: 1Temp
+}MCDEF {1Temp} AS x""0Temp""x?PP2.
+	  default: 1Temp
+"	}
+"?L2.
+}
+"
+#endif
+
+/* end of milogic() */
+}"}
+©————————————————————————————————————————————————————————————————
+©————————————————————————————————————————————————————————————————
+©
+© Process the mi logic: input file 3 to output file 2
+©
+MCSET S21=2
+"/*
+"CopyRight"*/
+"
+MCSET S10=3
+©————————————————————————————————————————————————————————————————
+©
+© Emit version definition
+©
+`const char VERSION[] = "`VERSION`";
+`
+©————————————————————————————————————————————————————————————————
+©
+© Emit return/exit index variables to output file 1
+©
+MCSET S21=1
+"
+
+/* Return index variables for each SUBROUTINE */
+
+"MCFOR P2=11 TO P1 {MCDEF 0Temp AS ?P2.sub
+MCSET P3=DefineSub(0Temp)+100
+MCGO L0 UNLESS PP3 GR 0
+"static LinkType Ret_"0Temp;
+}"
+#if !SwitchedReturn
+"MCFOR P2=11 TO P1 {MCDEF 0Temp AS ?P2.sub
+MCSET P3=DefineSub(0Temp)+100
+MCGO L0 UNLESS PP3 GE 2
+"static LinkType Exit_"0Temp;
+}"#endif
+"
+©————————————————————————————————————————————————————————————————
+©
+© Emit C Macro definitions for referenced data locations to output file 1
+©
+MCFOR P2=200 TO 200+P9-1{MCGO LPP2
+?L2.MCDEF 0Temp AS ?P2-200.Data
+"#define "0Temp" (DataPT+"?P2-200.")
+"?L1.}

@@ -1,0 +1,207 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN">
+<HTML>
+<HEAD>
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=ISO-8859-1">
+
+    <TITLE>The ML1 macro processor</TITLE>
+    <LINK REL=STYLESHEET TYPE="text/css" HREF="doc/style.css">
+    <meta name="keywords" content="ml1,ml-1,ML1,ML-1,ML/I,ml/i,ML-I,ml-i,mli,macro,text macro,macro processor,pre processor,macro-processor,pre-processor,text processing,programming language,STAGE2,M4,P. J. Brown,p. j. brown,P.J.Brown">
+    <meta name="description" content="ML/I is an ancient (and very good) general purpose macro processor devised by P. J. Brown in 1967.">
+
+</HEAD>
+<BODY>
+<H1><A NAME="ToC_:1:"></A>
+The ML1 macro processor</H1>
+<P>ML/I is an ancient (and very good) general purpose macro processor. Originally written in DEC&nbsp;PDP7 assembly language by <A HREF="http://www.cs.ukc.ac.uk/people/staff/pjb/">Peter J. Brown</A> of the University Mathematical Laboratory, Cambridge, England (now Professor of Computer Science at the university of Kent.) Its &ldquo;machine-independent logic&rdquo; was then re-written in &ldquo;L&rdquo;, a special purpose language. ML/I was thus made easily portable by writing ML/I macros to translate L to some target language, and by writing by hand a very simple run-time  supporting L: the &ldquo;machine-dependent logic&rdquo;.
+<P>ML/I was widely ported in the 1970's, but is now all but forgotten. It deserves to be more widely known, because:
+<OL>
+<LI> It is a historically significant advance in macro-processing, and in code portability.
+<LI> It is still one of the most advanced macro-processors in existence. It is much superior to M4; it can be a useful alternative to other text processing tools such as awk or perl, especially when constructions that span more than one line or nested constructions need to be recognized, or comments and strings need to be processed. It is an ideal pre-processor for text formats such as HTML or XML.
+<LI> It is an example of how much can be done with very little computer resources. The original implementation had a code size of 3000 18-bit words. It could do quite significant work on a 4096 word machine.
+<LI> Its documentation is outstanding in its clarity, precision and usefulness. Instead of making something which is actually simple appear to be incredibly complex (like much that passes for advanced technology today,) it makes something quite complex, appear to be incredibly simple.
+</OL>
+<H1><A NAME="ToC_:2:"></A>
+Main features of ML/I</H1>
+<H2><A NAME="ToC_:3:"></A>
+How ML/I processes text, simplified</H2>
+<P>ML/I processes input text by scanning for macro constructions
+stored in its <I>environment.</I> Constructions are recognized
+by their <I>opening delimiter,</I> which can consist of one or more indivisible sequences of characters or <I>atoms</I>. Text that does not occur within a macro construct is copied to the output.
+<P>Once a construction is recognized, ML/I scans succeeding text for further delimiters, until it reaches a <I>closing delimiter.</I> At this point, a macro call has been recognized, and its <I>delimiters</I> and <I>arguments</I> have been enumerated. Each parsed argument may of course contain further macro constructions, and such parsing of nested constructs will consume delimiters that would otherwise be recognized as delimiters of an outer construction.
+<P>The recognized macro is now evaluated, and the result of this evaluation is sent to the output, replacing the text of the call. Unlike some other macro-processors, ML/I does not re-scan the result of a macro evaluation. To evaluate the macro, ML/I adds the unevaluated macro arguments and delimiters to its environment, and the commences scanning the replacement text which is associated with the recognized macro. The scanning process of the replacement text is identical to the scanning process of the original source text, but it takes place in the context of a changed environment, so that the replacement text has access to the arguments and delimiters of the invoked macro.
+<P>At any point in a scan, the environment can be augmented with further macro definitions, and these immediately affect the evaluation of subsequent text. Macro arguments are not evaluated until they are <I>inserted</I> into the replacement text; therefore a macro can control the environment under which its arguments are evaluated, and can even avoid evaluating one or more of its arguments altogether.
+<H2><A NAME="ToC_:4:"></A>
+Sample macro definitions</H2>
+<P><DL>
+<DT>Hello World.
+<DD>
+<CODE>
+<BR>MCINS&nbsp;?.
+<BR>MCDEF&nbsp;SL&nbsp;NL&nbsp;AS&nbsp;Hello&nbsp;?A1.&nbsp;World!
+<BR></CODE>&nbsp;<P>
+<BR>With the definitions above, ML/I replaces input text:
+<CODE>
+<BR>beautiful
+<BR>scary
+<BR>silly
+<BR></CODE>&nbsp;<P>
+with
+<CODE>
+<BR>Hello&nbsp;beautiful&nbsp;World!
+<BR>Hello&nbsp;scary&nbsp;World!
+<BR>Hello&nbsp;silly&nbsp;World!
+<BR></CODE>&nbsp;<P>
+<DT>Pascal to C.
+<DD>
+<CODE>
+<BR>MCSKIP&nbsp;M,&nbsp;&lt;WITH&lt;&nbsp;&gt;WITH&gt;&nbsp;<SPAN CLASS=MComment>nestable&nbsp;literal&nbsp;brackets:&nbsp;&lt;&lt;<I>quoted&nbsp;text</I>&gt;&gt;&nbsp;&rarr;&nbsp;<I>quoted&nbsp;text</I></SPAN>
+<BR>MCSKIP&nbsp;T,``&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<SPAN CLASS=MComment>non-nesting&nbsp;macro-time&nbsp;quotes:&nbsp;`quoted&nbsp;text`&nbsp;&rarr;&nbsp;<I>quoted&nbsp;text</I></SPAN>
+<BR>MCSKIP&nbsp;MDT,{}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<SPAN CLASS=MComment>Pascal&nbsp;comments:&nbsp;{<I>comment</I>}&nbsp;&rarr;&nbsp;{<I>comment</I>}</SPAN>
+<BR>MCSKIP&nbsp;DT,''&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<SPAN CLASS=MComment>Pascal&nbsp;strings:&nbsp;'<I>text</I>'&nbsp;&rarr;&nbsp;'<I>text</I>'</SPAN>
+<BR>MCINS&nbsp;?.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<SPAN CLASS=MComment>Syntax&nbsp;to&nbsp;insert&nbsp;macro&nbsp;argument&nbsp;<I>n</I>&nbsp;is&nbsp;?A<I>n</I>.</SPAN>
+<BR>MCDEF&nbsp;&lt;&lt;INTEGER&gt;&gt;&nbsp;AS&nbsp;&lt;&lt;`int`&gt;&gt;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<SPAN CLASS=MComment>INTEGER&nbsp;&rarr;&nbsp;int</SPAN>
+<BR>MCDEF&nbsp;&lt;&lt;VAR&nbsp;:&nbsp;;&gt;&gt;&nbsp;AS&nbsp;&lt;&lt;?A2.&nbsp;?A1.;&gt;&gt;&nbsp;&nbsp;&nbsp;&nbsp;<SPAN CLASS=MComment>VAR&nbsp;a,b,c:&nbsp;INTEGER;&nbsp;&rarr;&nbsp;int&nbsp;a,b,c;</SPAN>
+<BR>MCDEF&nbsp;&lt;&lt;BEGIN&nbsp;END&gt;&gt;&nbsp;AS&nbsp;&lt;&lt;`{`?A1.`}`&gt;&gt;&nbsp;&nbsp;<SPAN CLASS=MComment>BEGIN&nbsp;...END&nbsp;&rarr;&nbsp;{...}</SPAN>
+<BR>MCDEF&nbsp;&lt;&lt;&nbsp;:&nbsp;WITH&nbsp;=&nbsp;&gt;&gt;&nbsp;AS&nbsp;&lt;&lt;`=`&gt;&gt;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<SPAN CLASS=MComment>:=&nbsp;&nbsp;&rarr;&nbsp;&nbsp;=</SPAN>
+<BR>MCDEF&nbsp;`=`&nbsp;AS&nbsp;&lt;&lt;`==`&gt;&gt;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<SPAN CLASS=MComment>=&nbsp;&nbsp;&rarr;&nbsp;&nbsp;==</SPAN>
+<BR>MCDEF&nbsp;`AND`&nbsp;AS&nbsp;&lt;&lt;`&`&gt;&gt;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<SPAN CLASS=MComment>AND&nbsp;&rarr;&nbsp;&&</SPAN>
+<BR>MCDEF&nbsp;`OR`&nbsp;AS&nbsp;&lt;&lt;`||`&gt;&gt;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<SPAN CLASS=MComment>OR&nbsp;&rarr;&nbsp;||</SPAN>
+<BR>MCDEF&nbsp;&lt;&lt;IF&nbsp;THEN&gt;&gt;&nbsp;AS&nbsp;&lt;&lt;`if&nbsp;(&nbsp;`?A1.`&nbsp;)`&gt;&gt;&nbsp;&nbsp;<SPAN CLASS=MComment>IF&nbsp;...&nbsp;THEN&nbsp;&nbsp;&rarr;&nbsp;if&nbsp;(&nbsp;...&nbsp;)</SPAN>
+<BR>MCDEF&nbsp;&lt;&lt;ELSE&gt;&gt;&nbsp;AS&nbsp;&lt;&lt;`;&nbsp;else`&gt;&gt;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<SPAN CLASS=MComment>ELSE&nbsp;&rarr;&nbsp;;&nbsp;else</SPAN>
+<BR></CODE>&nbsp;<P>
+</DL>
+<P><H2><A NAME="ToC_:5:"></A>
+Types of macro constructs</H2>
+<P>ML/I offers the following macro facilities:
+<DL CLASS=compact>
+<DT>Macros
+<DD><UL>
+<LI>have opening and closing delimiters, and arbitrary interior delimiter syntax, following a regular grammar.
+<LI>Arguments are referred to by number, and
+<LI>are unevaluated at the time of the call, and most often evaluated at the point of insertion into replacement text.
+<LI>Delimiters are referred to by number, and can be examined and inserted in the replacement text.
+<LI>Built in <I>operation macros</I> define new constructs, perform assignments of integer expressions, and perform conditional <B>go to</B>s within a text.
+</UL>
+<DT>Skips
+<DD><UL>
+<LI>have unrestricted delimiter structure like macros, but unlike macros,
+<LI>have a predefined replacement text consisting of nothing, text (all arguments and interior delimiters concatenated,) delimiters only, or delimiters and text.
+<LI>Macros are never recognized within skips, but nested skips are recognized within <I>matched</I> skips.
+<LI>Skips are useful for processing comments and other inactive source text.
+</UL>
+<DT>Inserts
+<DD><UL>
+<LI>have only opening and closing delimiters,
+<LI>are used to insert macro arguments, delimiters, (invisible) jump labels and evaluated arithmetic expressions into replacement text, and
+<LI>can determine whether inserted arguments
+        <UL>
+<LI>are evaluated or not, and
+<LI>if evaluated, whether in the context of the dynamic naming scope, (environment as it exists at the point of insertion,) or the lexical naming scope (environment as it exists at the point where an argument was scanned;)
+<LI>have (unevaluated) leading and trailing spaces removed.
+</UL>
+</UL>
+<DT>Warning markers:
+<DD><UL>
+<LI>consist of one delimiter (possibly with multiple atoms) only.
+<LI>In warning mode, macro calls are recognized only if preceded by a warning marker.
+<LI>Multiple warning markers can be defined, and
+<LI>Warning markers and warning mode are a part of the evaluation environment, so that local warnings can be defines, and warning mode can be invoked or revoked in local contexts.
+<LI>Skips are recognized regardless of warning mode.
+</UL>
+<DT>Stops:
+<DD><UL>
+<LI>consist of one delimiter only;
+<LI>can occur legally only outside of a construction, thus
+<LI>are used exclusively to stop runaway unclosed macro constructions.
+</UL>
+<DT>Exclusive namespace:
+<DD>ML/I uses no reserved words in a context where such words <SPAN CLASS=Underline>must</SPAN> conflict with names occurring in the subject text.
+    <UL>
+<LI>There are just 20 built-in operation macro names. These names are all in upper case, and begin with <SPAN class=var>&ldquo;MC&rdquo;</SPAN>. All these names can be hidden from subject text by defining a <I>global warning marker</I> that does not occur in the subject text.
+<LI>Builtin delimiters of operation macros can have their spelling changed. This would be for convenience only, because the contexts where builtin delimiters are recognized are strictly distinguishable from subject text.
+<LI>There are no built-in quoting conventions. Instead, each macro process must define one or more skips that function as quotes appropriate to the context of the process.
+<LI>There is no built-in syntax for inserts. Each macro process must define inserts suited to the process.
+</UL>
+</DL>
+<H1><A NAME="ToC_:6:"></A>
+Parzival's implementation of ML/I</H1>
+<P>Parzival's implementation is a strict implementation of ML/I version AIE, of August 1971. The support permits an arbitrary number of input files (which may be re-processed several times), and up to 32 output files, which may be selected in parallel. For full details, see <A HREF="doc/ml1.html">the man page</A>.
+<P>ML/I was originally designed to operate as a stand-alone program on an 8K word PDP-7. It therefore expects nothing more from its environment than the delivery of input files, and the receipt of output files. Users who are used to programs that are capable of interacting with a rich host environment may find the ML/I program a bit spartan. Nevertheless it works very well and is very useful in this &ldquo;classic&rdquo; form.
+<P>In the future, I would like to create an enhanced version of ML/I that recognizes more of its host environment. In particular, access to command line arguments, environment variables and external processors. One approach I am considering for doing this, is to embed ML/I within Python so that Python scripts can call on ML/I macro processing, and the macro processes can access the Python run-time environment to store and retrieve information and to perform computational tasks not suited to ML/I.
+<H1><A NAME="ToC_:7:"></A>
+Download</H1>
+<P>This distribution requires a POSIX or Win32 environment.
+<DL>
+<DT><A HREF="ml1-exe-win32.zip">Zipfile containing Win32 executable.</A>
+<DD>Unzip into a directory of your choice, RTFM (<A HREF="doc/ml1.html">&ldquo;man&rdquo; page</A> and <A HREF="doc/UserMan.html">User's Manual</A>,) and enjoy this classic.
+<DT><A HREF="ml1src.zip">Zipfile containing source code</A>
+<DD>To develop you will need an ANSI C compiler and a make utility. This version has compiled and run on Windows 2000 with Microsoft Visual C 6.0, gcc with Cygwin, and lcc. It has also compiled and run with gcc under SuSe Linux 7.0.
+</DL>
+<H2><A NAME="ToC_:8:"></A>
+Contents of the source distribution</H2>
+<P>On Win32, the source distribution must be unpacked on a file system that supports long file names. Although this implementation is prepared on a PC, all the text files in the zip archives are in UNIX (line-feed only) text format. If you have an incapable editor on a Windows OS/2, MAC or DOS system, you may have to do something to cope with this. I suggest getting a capable editor such as MED, or TexTpad. All the C compilers I have encountered, and ML/I itself will cope with the UNIX line endings.
+<DL>
+<DT> <B>COPYRIGHT</B>
+<DD>Copyright notice for this software.
+<DT> <B>LICENSE</B>
+<DD> The text of the GNU General Public License (GNU GPL). ML/I is free software distributed under the terms of the <A HREF="doc/GNU-GPL.html">GNU GPL</A>.
+<DT><B>ML1.html</B>
+<DD> This file
+<DT><B>doc</B>
+<DD> directory of documentation. Contains:
+    <DL>
+<DT> <A HREF="doc/ml1.html"><B>ml1.html</B></A>
+<DD> A man-style page describing this implementation and how to use it.
+<DT> <A HREF="doc/TheMLIMacroProcessor.html"><B>TheMLIMacroProcessor.html</B></A>
+<DD> A overview of ML/I by P. J. Brown.
+<DT> <A HREF="doc/UserMan.html"><B>UserMan.html</B></A>
+<DD> The ML/I User's manual, definitive description of the implementation-independent features of ML/I, by P. J. Brown. The User's Manual actually documents an earlier version of ML/I than the current implementation. The chief difference is that the initially defined closing delimiter for built-in operation macros is newline instead of the earlier semicolon, and the earlier version did not have stop markers.
+<DT>html.ml1
+<DD>ML/I macros for preparing HTML documentation from .mhtml files.
+<DT><I>&lt;file&gt;</I>.mhtml
+<DD>source files for html documentation. The command to prepare some <I>file</I> is
+        <CODE>ml1&nbsp;html.ml1&nbsp;<I>file</I>.mhtml&nbsp;-o&nbsp;<I>file</I>.html</CODE>&nbsp;<P>
+</DL>
+<DT> <B>L</B>
+<DD> directory for program source code of ML/I. Contains:
+<BR>    <DL>
+<DT> <B>miLogic.l</B>
+<DD> Machine independent program code of ML/I, written in &ldquo;L&rdquo;.
+<DT> <B>miData.l</B>
+<DD> Machine independent data declarations of ML/I, written i &ldquo;L&rdquo;.
+<DT><B>Lmap.ml1</B>
+<DD> ML/I macro definitions that translate L to ANSI C. All you need is a working ML/I implementation, which you can get by compiling the files below.
+<DT> <B>miLogic.c</B>
+<DD> pre-translated miLogic.l
+<DT><B>miData.h</B>
+<DD> pre-translated miData.l
+<DT> <B>ml1.c</B>
+<DD> C main program and for run-time support of miLogic.c
+<DT><B>ml1.h</B>
+<DD> C header file for run-time support of miLogic.c
+<DT><B>makefile</B>, <B>gnu-makefile</B>, <B>n-makefile</B>
+<DD> Makefiles for dmake, GNU make, Microsoft nmake. If changes are made to the L sources, the makefiles will invoke a &ldquo;bootstrap&rdquo; ML/I processor to perform the translation, otherwise the existing C sources are compiled by Microsoft C (cl), GNU C (gcc), or Jacob Navia's C compiler for Win32 (lcc).
+<BR><BR>        If you don't have a bootstrap ML/I, processor, refrain from altering the L files until you have compiled ML/I from the C source code provided. Then copy that executable to a separate location, which is the bootstrap processor referenced in the makefiles.
+<DT> <B>dmake2nmake.ml1</B>
+<DD> macros to translate <B>makefile</B> to Microsoft nmake syntax. The makefile itself contains ML/I macro definitions to translate itself to GNU make syntax.
+<DT> <B>tests</B>
+<DD> directory containing a small test suite. Contains:
+        <DL>
+<DT> <B>makefile</B>
+<DD> makefile to perform the tests.
+<DT> <B><I>&lt;test&gt;</I>.ml1</B>
+<DD>test macro definition files
+<DT> <B>results</B>
+<DD> directory containing test reference results.
+</DL>
+</DL>
+</DL>
+<H1><A NAME="ToC_:9:"></A>
+Contact</H1>
+<P>To report bugs or to give feedback, contact <A HREF="mailto:ml1@shaw.ca"><I>Parzival</I></A>.
+<P><HR>
+<P><IMG alt="This document validates as HTML 4.01 Strict" SRC="images/valid-html401.png">
+<IMG alt="This document uses a validated CSS style-sheet" SRC="images/ValidCSS.png">
+<P>According to <A HREF="http://www.digits.com/">Web Counter,</A> you are visitor
+<IMG alt="Visit count" align=middle width=60 height=20 border=0 hspace=4 vspace=2 SRC="http://counter.digits.com/wc/-d/4/-f/000000/-b/F0F0E0/-e/F0F0E0/-c/17/ML-I">
+<P></BODY></HTML>

@@ -1,0 +1,187 @@
+<!DOCTYPE doctype PUBLIC "-//IETF//DTD HTML//EN"><html><head><title>Comp.compilers: ANN: The ML/I Macro processor</title><meta name="description" content="From comp.compilers newsgroup: ANN: The ML/I Macro processor"><meta name="keywords" content="compilers, programming"></head>
+
+
+
+<body bgcolor="white">
+<h1>ANN: The ML/I Macro processor</h1>
+<blockquote><i>From comp.compilers</i></blockquote><br>
+<table cellspacing="0" cellpadding="0">
+<tbody><tr><td><b>From: </b></td><td>Parzival Herzog &lt;<a href="mailto:ml1@shaw.ca">ml1@shaw.ca</a>&gt;</td></tr>
+<tr><td><b>Newsgroups: </b></td><td>comp.compilers</td></tr>
+<tr><td><b>Date: </b></td><td>6 Apr 2002 23:37:53 -0500</td></tr>
+<tr><td><b>Organization: </b></td><td>Shaw Residential Internet</td></tr>
+<tr><td><b>Keywords: </b></td><td>macros, available</td></tr>
+<tr><td><b>Posted-Date: </b></td><td>06 Apr 2002 23:37:53 EST</td></tr>
+</tbody></table><p>
+This is to announce that I am making available a new implementation of<br>
+an ancient classic.<br>
+</p><p>
+Please refer to <a href="http://members.shaw.ca/parz">http://members.shaw.ca/parz</a> for more details.<br>
+</p><p>
+A binary release for Win32 is available, and the source release should<br>
+work on any modern machine with an ANSI C compiler.  It has been<br>
+verified to compile and run under Win2K, with Microsoft C, gcc, and<br>
+lcc, and under SuSE Linux (I386) with gcc.<br>
+</p><p>
+I believe comp.compilers readers would likely be interested in this,<br>
+and if anyone can suggest another suitable venue for announcing<br>
+ML/I, I would appreciate the suggestion.<br>
+</p><p>
+Send mail to: ml1 @ shaw . ca<br>
+</p><p>
+</p><p>
+                          The ML1 macro processor<br>
+</p><p>
+   ML/I is an ancient (and very good) general purpose macro processor.<br>
+   Originally written in DEC PDP7 assembly language by Peter J. Brown of<br>
+   the University Mathematical Laboratory, Cambridge, England. Its<br>
+   "machine-independent logic" was then re-written in "L", a special<br>
+   purpose language. ML/I was thus made easily portable by writing ML/I<br>
+   macros to translate L to some target language, and by writing by hand<br>
+   a very simple run-time supporting L: the "machine-dependent logic".<br>
+</p><p>
+   ML/I was widely ported in the 1970's, but is now all but forgotten. It<br>
+   deserves to be more widely known, because:<br>
+    1. It is a historically significant advance in macro-processing, and<br>
+       in code portability.<br>
+    2. It is still one of the most advanced macro-processors in<br>
+       existence. It is much superior to M4; it can be a useful<br>
+       alternative to other text processing tools such as awk or perl,<br>
+       especially when constructions that span more than one line or<br>
+       nested constructions need to be recognized, or comments and<br>
+       strings need to be processed. It is an ideal pre-processor for<br>
+       text formats such as HTML or XML.<br>
+    3. It is an example of how much can be done with very little computer<br>
+       resources. The original implementation had a code size of 3000<br>
+       18-bit words. It could do quite significant work on a 4096 word<br>
+       machine.<br>
+    4. Its documentation is outstanding in its clarity, precision and<br>
+       usefulness. Instead of making something which is actually simple<br>
+       appear to be incredibly complex (like much that passes for<br>
+       advanced technology today,) it makes something quite complex,<br>
+       appear to be incredibly simple.<br>
+</p><p>
+                             Main features of ML/I<br>
+</p><p>
+How ML/I processes text, simplified<br>
+</p><p>
+   ML/I processes input text by scanning for macro constructions stored<br>
+   in its environment. Constructions are recognized by their opening<br>
+   delimiter, which can consist of one or more indivisible sequences of<br>
+   characters or atoms. Text that does not occur within a macro construct<br>
+   is copied to the output.<br>
+</p><p>
+   Once a construction is recognized, ML/I scans succeeding text for<br>
+   further delimiters, until it reaches a closing delimiter. At this<br>
+   point, a macro call has been recognized, and its delimiters and<br>
+   arguments have been enumerated. Each parsed argument may of course<br>
+   contain further macro constructions, and such parsing of nested<br>
+   constructs will consume delimiters that would otherwise be recognized<br>
+   as delimiters of an outer construction.<br>
+</p><p>
+   The recognized macro is now evaluated, and the result of this<br>
+   evaluation is sent to the output, replacing the text of the call.<br>
+   Unlike some other macro-processors, ML/I does not re-scan the result<br>
+   of a macro evaluation. To evaluate the macro, ML/I adds the<br>
+   unevaluated macro arguments and delimiters to its environment, and the<br>
+   commences scanning the replacement text which is associated with the<br>
+   recognized macro. The scanning process of the replacement text is<br>
+   identical to the scanning process of the original source text, but it<br>
+   takes place in the context of a changed environment, so that the<br>
+   replacement text has access to the arguments and delimiters of the<br>
+   invoked macro.<br>
+</p><p>
+   At any point in a scan, the environment can be augmented with further<br>
+   macro definitions, and these immediately affect the evaluation of<br>
+   subsequent text. Macro arguments are not evaluated until they are<br>
+   inserted into the replacement text; therefore a macro can control the<br>
+   environment under which its arguments are evaluated, and can even<br>
+   avoid evaluating one or more of its arguments altogether.<br>
+</p><p>
+Types of macro constructs<br>
+</p><p>
+   ML/I offers the following macro facilities:<br>
+</p><p>
+   Macros<br>
+</p><p>
+          + have opening and closing delimiters, and arbitrary interior<br>
+            delimiter syntax, following a regular grammar.<br>
+          + Arguments are referred to by number, and<br>
+          + are unevaluated at the time of the call, and most often<br>
+            evaluated at the point of insertion into replacement text.<br>
+          + Delimiters are referred to by number, and can be examined and<br>
+            inserted in the replacement text.<br>
+          + Built in operation macros define new constructs, perform<br>
+            assignments of integer expressions, and perform conditional<br>
+            go tos within a text.<br>
+</p><p>
+   Skips<br>
+</p><p>
+          + have only opening and closing delimiters;<br>
+          + have a predefined replacement text consisting of nothing,<br>
+            delimiters only, or delimiters and text;<br>
+          + can be defined as matched (like parentheses,) or not.<br>
+          + Macros are not recognized within skips.<br>
+          + Skips are useful for processing comments and other inactive<br>
+            source text.<br>
+</p><p>
+   Inserts<br>
+</p><p>
+          + have only opening and closing delimiters,<br>
+          + are used to insert macro arguments, delimiters, (invisible)<br>
+            jump labels and evaluated arithmetic expressions into<br>
+            replacement text, and<br>
+          + can determine whether inserted arguments<br>
+               - are evaluated or not, and<br>
+               - if evaluated, whether in the context of the dynamic<br>
+                 naming scope, (environment as it exists at the point of<br>
+                 insertion,) or the lexical naming scope (environment as<br>
+                 it exists at the point where an argument was scanned;)<br>
+               - have (unevaluated) leading and trailing spaces removed.<br>
+</p><p>
+   Warning markers:<br>
+</p><p>
+          + consist of one delimiter (possibly with multiple atoms) only.<br>
+          + In warning mode, macro calls are recognized only if preceded<br>
+            by a warning marker.<br>
+          + Multiple warning markers can be defined, and<br>
+          + Warning markers and warning mode are a part of the evaluation<br>
+            environment, so that local warnings can be defined, and<br>
+            warning mode can be invoked or revoked in local contexts.<br>
+          + Skips are recognized regardless of warning mode.<br>
+</p><p>
+   Stops:<br>
+</p><p>
+          + consist of one delimiter only;<br>
+          + can occur legally only outside of a construction, thus<br>
+          + are used exclusively to stop runaway unclosed macro<br>
+            constructions.<br>
+</p><p>
+   Exclusive namespace:<br>
+          ML/I uses no reserved words in a context where such words must<br>
+          conflict with names occurring in the subject text.<br>
+</p><p>
+          + There are just 20 built-in operation macro names. These names<br>
+            are all in upper case, and begin with "MC". All these names<br>
+            can be hidden from subject text by defining a global warning<br>
+            marker that does not occur in the subject text.<br>
+          + Builtin delimiters of operation macros can have their<br>
+            spelling changed. This would be for convenience only, because<br>
+            the contexts where builtin delimiters are recognized are<br>
+            strictly distinguishable from subject text.<br>
+          + There are no built-in quoting conventions. Instead, each<br>
+            macro process must define one or more skips that function as<br>
+            quotes appropriate to the context of the process.<br>
+          + There is no built-in syntax for inserts. Each macro process<br>
+            must define inserts suited to the process.<br>
+[ML/I is pretty cool.  Maybe it's time to dust off my Trac processor again.<br>
+-John]<br>
+</p><p>
+</p><hr>
+<p><a href="http://compilers.iecc.com/index.html"><img src="02-04-032_files/up.gif"></a>
+Return to the
+<a href="http://compilers.iecc.com/index.html">comp.compilers page</a>.
+<br><a href="http://compilers.iecc.com/compsearch.phtml"><img src="02-04-032_files/left.gif"></a>
+Search the
+<a href="http://compilers.iecc.com/compsearch.phtml">comp.compilers archives</a> again.
+</p></body></html>

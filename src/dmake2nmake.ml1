@@ -1,0 +1,17 @@
+MCSKIP T,``
+MCSKIP `#WITH[ #WITH]`
+MCINS `~.`
+MCDEF `# WITH $ WITH NL *WITH= NL` AS `!.IFNDEF ~A1.
+~A1. = ~A2.
+!ENDIF
+`
+MCDEF `. WITH IF =WITH= NL` AS `!IF "~A1." == "~A2."
+`
+MCDEF `. WITH ELSE` AS `!ELSE`
+MCDEF `. WITH END` AS `!ENDIF`
+MCDEF `dmake NL` SSAS `nmake ~WB1.~WD1.`
+MCSKIP `OPT gnu-makefile OR n-makefile ALL`
+MCSKIP `SL WITH SPACES`
+OS = Windows_NT
+MCSET S1=1
+MCSET S10=2

@@ -1,0 +1,7 @@
+
+2002-04-30 Corrected bug in ml1.c where stack overflow occurred 
+           due to infinite recursion when -d file option was used.
+           
+2001-08-11 Corrected (harmless) bug where size of buffer for mdconv
+           subroutine was overestimated.
+           

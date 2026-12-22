@@ -1,0 +1,28 @@
+MCINS $ $
+MCSKIP MT, ##
+MCSKIP DT, / WITHS * * WITHS /
+MCSKIP DT, / WITHS / NL
+MCDEF now AS #ggg#
+
+MCDEF fun WITHS ( ) AS #quick $A1$ #
+MCDEF abc WITHS ( ) AS #fun($A1$)#
+
+MCDEF REPEAT WITHS ( , ) AS  #MCSET P1 = $A1$
+$L1$ MCGO L2 IF 0 GE $P1$
+$A2$
+MCSET P1 = P1 - 1
+MCGO L1
+$L2$#
+
+
+fun(55)
+abc(67)
+
+abc now fgh
+// abc now fgh
+
+/* abc now fgh */
+
+ddd
+REPEAT(2,blake $P1$ )
+eee

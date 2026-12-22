@@ -1,0 +1,133 @@
+BODY, TD {
+    background:     #F0F0E0;
+    color:          maroon;
+    font-family:    Verdana,Tahoma,Arial,Helvetica,sans-serif;
+    font-size:      10pt;
+    font-weight:    normal;
+}
+.Center {
+    margin-left: auto;
+    width: auto;
+    margin-right: auto;
+    text-align: center;
+}
+.SmallSerif {
+    font-family:    Times,sans-serif;
+    font-size:      smaller;
+}
+.MComment {
+    font-family:    Times,sans-serif;
+    font-size:      smaller;
+    color:          darkgreen;
+}
+.var {
+    font-family:    monospace;
+    color:          darkblue;
+}
+.syntax {
+    font-family:    Monotype.com,Lucida Sans,monospace;
+    margin-top: 5pt;
+    margin-left: 6em;
+    white-space: pre;
+    display: block;
+    color:          #0F6040;
+}
+H1,H2,H3,H4 {
+    color:          teal;
+    font-weight:    bold;
+}
+H5,H6 {
+    color:          teal;
+}
+H1  {
+    font-size:      14pt;
+}
+H2  {
+    font-size:      12pt;
+}
+H3  {
+    font-size:      10pt;
+}
+H4  {
+    font-size:      10pt;
+}
+H5  {
+    font-size:      10pt;
+}
+H6  {
+    font-size:      10pt;
+}
+A   {color: blue; }
+
+BLOCKQUOTE {
+    font-size: smaller;
+}
+OL.alpha  { 
+    list-style: lower-alpha; 
+}
+UL  {
+    list-style-position: outside;
+}
+UL.nomark  {
+    list-style: none; 
+}
+P {
+    text-indent: 0;
+    margin-left: 3em;
+}
+LI {
+    margin-top: 5pt;
+}
+PRE {
+    margin-left: 6em;
+}
+CODE {
+    margin-top: 5pt;
+    margin-left: 6em;
+    white-space: pre;
+    display: block;
+    color: darkblue;
+}
+DL  {
+    margin-left: 3em;
+    list-style-position: inside;
+}
+DL.Compact {
+    margin-left: 3em;
+    text-indent: 0em;
+    list-style-position: outside;
+}
+DT  {
+    margin-left: 0em;
+    font-weight: bold;
+    text-indent: 0%;
+    margin-top: 15pt;
+}
+DD  {
+    margin-left: 0em;
+    text-indent: 0%;
+    margin-top: 5pt;
+}
+TABLE {
+    margin-left: 20%;
+}
+TD,TH {
+   padding: 0 1em;
+   text-align: center;
+}
+DIV.TOC {
+    background:     #E0E8E0;
+    font-size:      10pt;
+}
+UL.TOC {
+    list-style-type: none;
+}
+LI.TOC {
+    margin-top: 0pt;
+    margin-left: 0em;
+}
+
+SPAN.Underline {
+    text-decoration: underline;
+}
+IMG { clear:both }

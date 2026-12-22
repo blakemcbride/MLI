@@ -1,0 +1,147 @@
+#
+# Makefile for ML/I macro processor.
+#
+# (C) Parzival Herzog, Five Doves Software Inc.
+#
+#[
+
+
+# To make, use the command:
+#    make  -r [BOOT=bootstrap ML/I processor] [CC=C compiler] 
+#             [DEBUG=0 or 1] [ML1=ML/I executable name]
+#
+
+
+
+#----------- Configuration -----------
+
+# Bootstrap ML/I macro processor
+#$
+BOOT ?= ml1b
+
+# Target ML/I macro processor, should be different from
+# Bootstrap processor, or you may destroy the bootstrap.
+#$
+ML1 ?= ml1
+
+# Compiler
+#$
+CC ?= gcc
+
+DEBUG ?= 1
+ifeq ($(DEBUG),1)
+    CFLAGS = $(dFLAGS)
+else
+    CFLAGS = $(oFLAGS)
+endif
+
+# Host file delete command
+ifeq ($(OS),Windows_NT)
+  
+    RM = -del
+else
+    RM = rm -f
+endif
+
+ALL = $(ML1)$E  
+
+#----------- Compiler-dependent specifications -----------
+
+ifeq ($(CC),cl)
+
+# Microsoft C compiler, cl
+E 	= .exe  # Executables
+O 	= .obj  # Objects
+
+ifeq ($(ML1),ml1b)
+# Use static linking for building the bootstrap processor.
+# This executable will run without requiring external
+# dependencies.
+#$
+    M	?= -ML  # C Library flag (LIBC)
+else
+#$
+    M	?= -MD  # C Library flag (MSVCRT.dll)
+endif
+
+aFLAGS  =-nologo -Zp4 -GF # CC other flags
+
+oFLAGS  = $(aFLAGS) -O2 -Zd $M
+dFLAGS  = $(aFLAGS) -Od -Zi $Md
+
+#----------- Build ML/I (cl) -----------
+all:	${ALL}
+
+$(ML1)$E:	ml1.c miLogic.c 
+	$(CC) $(CFLAGS) -Fe$@ ml1.c miLogic.c
+	$(RM) *$O
+
+clean:
+	$(RM) *$O *$E *.ilk *.pdb
+
+endif
+
+ifeq ($(CC),gcc)
+
+# GNU C compiler
+ifeq ($(OS),Windows_NT)
+    E 	= .exe  # Executables
+else
+    E 	=   # Executables
+endif
+
+SwitchedReturn ?= 0 # or 1
+
+oFLAGS  = -O3 -DSwitchedReturn=$(SwitchedReturn)
+dFLAGS	= -g -DSwitchedReturn=$(SwitchedReturn)
+
+#----------- Build ML/I (gcc) -----------
+all:	${ALL}
+
+$(ML1)$E:	ml1.c miLogic.c 
+	$(CC) $(CFLAGS) -o$@ ml1.c miLogic.c
+
+clean:
+	$(RM) *$E
+
+endif
+
+ifeq ($(CC),lcc)
+
+# Jacob Navia's lcc for WIN32
+E 	= .exe  # Executables
+O 	= .obj  # Objects
+aFLAGS  = -Zp4  # CC other flags
+
+oFLAGS  = $(aFLAGS) -O
+dFLAGS  = $(aFLAGS) -g2 -O
+
+#----------- Build ML/I (lcc) -----------
+all:	${ALL}
+
+$(ML1)$E:	ml1.c miLogic.c 
+	$(CC) $(CFLAGS) ml1.c
+	$(CC) $(CFLAGS) miLogic.c
+	lcclnk -o $@ ml1$O miLogic$O
+	$(RM) *$O
+
+clean:
+	$(RM) *$O *$E
+
+endif
+
+#----------- Generic specifications -----------
+
+$(ML1)$E:	ml1.h miData.h
+
+# miData.h is produced by $(BOOT) below, along with miLogic.c
+miData.h:	miLogic.c
+
+#----------- Perform the L-map -----------
+miLogic.c:	midata.l micode.l Lmap.ml1
+	$(BOOT) -o miData.h -o miLogic.c Lmap.ml1 midata.l micode.l
+
+realclean:	clean
+	$(RM) miLogic.c miData.h
+
+	
